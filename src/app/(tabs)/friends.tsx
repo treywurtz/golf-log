@@ -1,0 +1,143 @@
+import * as Linking from 'expo-linking';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Card, confirm, Field, Rule, T } from '@/components/ui';
+import { PRIVACY_URL } from '@/lib/config';
+import { useStore } from '@/lib/store';
+import { isOffline } from '@/lib/supabase';
+import { fonts, useColors } from '@/lib/theme';
+import type { Friend } from '@/lib/types';
+
+const MESSAGES: Record<string, string> = {
+  sent: 'Request sent. They’ll see it next time they open the app.',
+  accepted: 'You’re now friends.',
+  pending: 'You already sent them a request.',
+  already: 'You’re already friends.',
+  self: 'That’s your own code.',
+  not_found: 'No one has that code. Check the letters and try again.',
+};
+
+export default function Friends() {
+  const c = useColors();
+  const s = useStore();
+  const [code, setCode] = useState('');
+  const [addMsg, setAddMsg] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null); // the name while you're editing it
+  const name = draft ?? s.profile?.name ?? '';
+  const [acctMsg, setAcctMsg] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const errText = (e: unknown) => (isOffline(e) ? 'No signal. Try again when you’re back online.' : String((e as Error)?.message ?? e));
+  const incoming = s.friends.filter((f) => f.status === 'pending' && f.incoming);
+  const outgoing = s.friends.filter((f) => f.status === 'pending' && !f.incoming);
+  const accepted = s.friends.filter((f) => f.status === 'accepted');
+
+  const add = async () => {
+    if (!code.trim()) return;
+    setAdding(true); setAddMsg('');
+    try { const r = await s.addFriend(code.trim()); setAddMsg(MESSAGES[r] ?? ''); if (r === 'sent' || r === 'accepted') setCode(''); }
+    catch (e) { setAddMsg(errText(e)); }
+    setAdding(false);
+  };
+
+  const act = async (fn: () => Promise<void>) => { try { await fn(); } catch (e) { setAddMsg(errText(e)); } };
+
+  const share = async () => {
+    if (!s.profile?.code) return;
+    await Share.share({ message: `Add me on Golf Log. My friend code is ${s.profile.code}.` }).catch(() => {});
+  };
+
+  const saveName = async () => {
+    const n = name.trim(); if (!n) return;
+    try { await s.rename(n); setDraft(null); setAcctMsg('Name saved.'); } catch (e) { setAcctMsg(errText(e)); }
+  };
+
+  const signOut = () => {
+    if (s.pending) confirm('Sign out?', `${s.pending} change${s.pending === 1 ? ' hasn’t' : 's haven’t'} synced yet and will be lost if you sign out now.`, 'Sign out anyway', s.signOut);
+    else s.signOut();
+  };
+
+  const deleteAccount = () => confirm(
+    'Delete your account?',
+    'This permanently deletes every round you’ve logged and removes you from your friends’ lists. It can’t be undone.',
+    'Delete my account',
+    async () => { try { await s.deleteAccount(); } catch (e) { setAcctMsg(errText(e)); } },
+  );
+
+  const row = (f: Friend, buttons: React.ReactNode, sub?: string) => (
+    <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 12 }}>
+      <T kind="bold" style={{ flex: 1 }} numberOfLines={1}>{f.name}{sub ? <T kind="soft"> · {sub}</T> : null}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{buttons}</View>
+    </View>
+  );
+
+  const section = (title: string, list: Friend[], render: (f: Friend) => React.ReactNode, empty?: string) =>
+    list.length || empty ? (
+      <View style={{ marginTop: 26 }}>
+        <T kind="h2" style={{ marginBottom: 4 }}>{title}</T>
+        {list.length ? list.map((f, i) => <View key={f.id}>{i ? <Rule /> : null}{render(f)}</View>) : <T kind="soft" style={{ paddingVertical: 10 }}>{empty}</T>}
+      </View>
+    ) : null;
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={{ padding: 16, paddingBottom: 48, maxWidth: 640, width: '100%', alignSelf: 'center' }}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await s.refreshFriends(); setRefreshing(false); }} tintColor={c.soft} />}
+        >
+          <T kind="title">Friends</T>
+
+          <Card style={{ marginTop: 16, gap: 8 }}>
+            <T kind="h2">Your friend code</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
+              <T style={{ fontFamily: fonts.title, fontSize: 36, lineHeight: 42, letterSpacing: 3 }} accessibilityLabel={`Your code is ${s.profile?.code?.split('').join(' ')}`}>{s.profile?.code || '······'}</T>
+              <Button small title="Share my code" onPress={share} disabled={!s.profile?.code} />
+            </View>
+            <T kind="soft">Give this code to a friend. When they add it, you’ll get a request to accept.</T>
+          </Card>
+
+          <View style={{ marginTop: 26 }}>
+            <T kind="h2" style={{ marginBottom: 8 }}>Add a friend</T>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Field value={code} onChangeText={(v) => setCode(v.toUpperCase())} placeholder="Their 6-letter code" autoCapitalize="characters" autoCorrect={false}
+                maxLength={9} onSubmitEditing={add} returnKeyType="send" wrapStyle={{ flex: 1 }} style={{ letterSpacing: code ? 2 : 0 }} accessibilityLabel="Friend's code" />
+              <Button kind="main" title="Add" onPress={add} busy={adding} />
+            </View>
+            {addMsg ? <T kind="soft" style={{ marginTop: 8 }}>{addMsg}</T> : null}
+          </View>
+
+          {section('Requests for you', incoming, (f) => row(f, <>
+            <Button small kind="main" title="Accept" onPress={() => act(() => s.respondFriend(f.id, true))} />
+            <Button small title="Decline" onPress={() => act(() => s.respondFriend(f.id, false))} />
+          </>))}
+
+          {section('Friends', accepted, (f) => row(f,
+            <Button small title="Remove" onPress={() => confirm(`Remove ${f.name}?`, 'You’ll stop seeing each other’s rounds.', 'Remove', () => act(() => s.removeFriend(f.id)))} />,
+          ), 'No friends yet. Add one with their code above.')}
+
+          {section('Waiting for them to accept', outgoing, (f) => row(f,
+            <Button small title="Cancel" onPress={() => act(() => s.removeFriend(f.id))} />, 'request sent'))}
+
+          <View style={{ marginTop: 34, gap: 10 }}>
+            <T kind="h2">Your account</T>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Field value={name} onChangeText={setDraft} maxLength={40} wrapStyle={{ flex: 1 }} accessibilityLabel="Your name" returnKeyType="done" onSubmitEditing={saveName} />
+              <Button title="Save name" onPress={saveName} />
+            </View>
+            <T kind="soft">Signed in as {s.session?.user.email}</T>
+            {acctMsg ? <T kind="soft">{acctMsg}</T> : null}
+            <Button title="Sign out" onPress={signOut} style={{ alignSelf: 'flex-start' }} />
+            {PRIVACY_URL ? <Button kind="link" title="Privacy policy" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ alignSelf: 'flex-start' }} /> : null}
+            <View style={{ marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.rule }}>
+              <Button kind="link" color={c.red} title="Delete my account" onPress={deleteAccount} style={{ alignSelf: 'flex-start' }} />
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
