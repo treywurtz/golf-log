@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, confirm, Field, Rule, T } from '@/components/ui';
@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { isOffline } from '@/lib/supabase';
 import { fonts, useColors } from '@/lib/theme';
 import { LABELS } from '@/lib/labels';
+import { buy, loadOffer, restore, SupporterOffer } from '@/lib/supporter';
 import type { Friend, Kind } from '@/lib/types';
 
 const MESSAGES: Record<string, string> = {
@@ -97,6 +98,34 @@ export default function Friends() {
     );
   };
 
+  // ---- Supporter ----
+  const [offer, setOffer] = useState<SupporterOffer>(null);
+  const [buying, setBuying] = useState(false);
+  const [supMsg, setSupMsg] = useState('');
+  useEffect(() => { let live = true; loadOffer().then((o) => { if (live) setOffer(o); }); return () => { live = false; }; }, []);
+  const becomeSupporter = async () => {
+    setBuying(true); setSupMsg('');
+    try { if (await buy()) { await s.markSupporter(); setSupMsg('Thank you! You’re a Supporter.'); } }
+    catch (e) { setSupMsg(errText(e)); }
+    setBuying(false);
+  };
+  const restoreSupporter = async () => {
+    setBuying(true); setSupMsg('');
+    try {
+      if (await restore()) { await s.markSupporter(); setSupMsg('Welcome back, Supporter.'); }
+      else setSupMsg('No Supporter purchase found for this Apple account.');
+    } catch (e) { setSupMsg(errText(e)); }
+    setBuying(false);
+  };
+
+  // ---- Owner: the ads switch ----
+  const [adsMsg, setAdsMsg] = useState('');
+  const flipAds = (on: boolean) => {
+    const go = async () => { try { await s.setAdsEnabled(on); setAdsMsg(on ? 'Ads are on for everyone who isn’t a Supporter.' : 'Ads are off for everyone.'); } catch (e) { setAdsMsg(errText(e)); } };
+    if (on) confirm('Turn ads on for everyone?', 'Before you do, update the App Store privacy answers for ads (see APP_STORE.md). Supporters never see ads.', 'Turn on', go, false);
+    else go();
+  };
+
   const deleteAccount = () => confirm(
     'Delete your account?',
     'This permanently deletes everything you’ve logged, photos too, and removes you from your friends’ lists. It can’t be undone.',
@@ -168,6 +197,37 @@ export default function Friends() {
             {shareRow('life', 'Life events', s.profile?.share_life ?? false)}
             {shareMsg ? <T kind="soft">{shareMsg}</T> : null}
           </View>
+
+          {s.profile?.supporter || offer ? (
+            <Card style={{ marginTop: 34, gap: 8 }}>
+              <T kind="h2">Support {LABELS.appName}</T>
+              {s.profile?.supporter ? (
+                <T>You’re a Supporter. Thank you for helping keep {LABELS.appName} running. You’ll never see ads.</T>
+              ) : (
+                <>
+                  <T kind="soft">{LABELS.appName} is free. If you’d like to help cover what it costs to run, become a Supporter with a one-time {offer?.price}. Supporters never see ads.</T>
+                  <Button kind="main" title={`Become a Supporter · ${offer?.price}`} onPress={becomeSupporter} busy={buying} style={{ marginTop: 4 }} />
+                  <Button kind="link" title="Restore an earlier purchase" onPress={restoreSupporter} style={{ alignSelf: 'flex-start' }} />
+                </>
+              )}
+              {supMsg ? <T kind="soft">{supMsg}</T> : null}
+            </Card>
+          ) : null}
+
+          {s.isOwner ? (
+            <View style={{ marginTop: 34, gap: 6 }}>
+              <T kind="h2">Owner settings</T>
+              <T kind="soft">Only you see this.</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T kind="bold">Show ads</T>
+                  <T kind="soft">A small ad above the tab bar in {LABELS.myTab}, iPhone app only. Never for Supporters.</T>
+                </View>
+                <Switch value={s.adsEnabled} onValueChange={flipAds} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF" accessibilityLabel="Show ads" />
+              </View>
+              {adsMsg ? <T kind="soft">{adsMsg}</T> : null}
+            </View>
+          ) : null}
 
           <View style={{ marginTop: 34, gap: 10 }}>
             <T kind="h2">Your account</T>

@@ -21,6 +21,11 @@ type Store = {
   pending: number;          // changes waiting to sync
   syncText: string;
   feedError: string;
+  adsEnabled: boolean;      // the app-wide switch (starts off)
+  isOwner: boolean;         // can flip that switch
+  showAds: boolean;         // ads on, and this person isn't a Supporter
+  setAdsEnabled: (on: boolean) => Promise<void>;
+  markSupporter: () => Promise<void>;
   newId: () => string;
   photosOf: (entryId: string) => Photo[];
   requestUrls: (paths: string[]) => void;
@@ -53,7 +58,7 @@ const write = (k: string, v: unknown) => { AsyncStorage.setItem(k, JSON.stringif
 const asError = (e: unknown) => (e instanceof Error ? e : new Error(String((e as { message?: string })?.message ?? e)));
 const filesOf = (ps: Photo[]) => ps.flatMap((p) => [p.path, p.thumb_path]);
 const byPos = (a: Photo, b: Photo) => a.position - b.position;
-const DEFAULT_PROFILE: Profile = { name: '', code: '', share_golf: true, share_life: false };
+const DEFAULT_PROFILE: Profile = { name: '', code: '', share_golf: true, share_life: false, supporter: false };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -67,6 +72,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState(0);
   const [syncText, setSyncText] = useState('');
   const [feedError, setFeedError] = useState('');
+  const [adsEnabled, setAdsOn] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
 
   const uid = session?.user.id ?? null;
   const outbox = useRef<Op[]>([]);
@@ -99,7 +106,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mineRef.current = []; outbox.current = []; photosRef.current = [];
         haveUrls.current.clear(); wantUrls.current.clear();
         setMine([]); setFeed([]); setFriends([]); setProfile(null); setPending(0); setSyncText('');
-        setPhotosState([]); setUrls({});
+        setPhotosState([]); setUrls({}); setAdsOn(false); setIsOwner(false);
       }
       setSession(s);
     });
@@ -269,9 +276,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refreshProfile = useCallback(async () => {
     if (!uid || !keys) return;
     try {
-      const { data, error } = await supabase.from('profiles').select('name,code,share_golf,share_life').eq('id', uid).maybeSingle();
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
       if (error) throw error;
-      if (data) { const p = { ...DEFAULT_PROFILE, ...(data as Profile) }; setProfile(p); write(keys.profile, p); }
+      if (data) {
+        const d = data as Partial<Profile>;
+        const p: Profile = { ...DEFAULT_PROFILE, name: d.name ?? '', code: d.code ?? '', share_golf: d.share_golf ?? true, share_life: d.share_life ?? false, supporter: !!d.supporter };
+        setProfile(p); write(keys.profile, p);
+      }
     } catch { /* keep the saved copy */ }
   }, [uid, keys]);
 
@@ -319,6 +330,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return n;
   }, [flush, setMineBoth]);
 
+  /* ---------- ads switch and Supporters ---------- */
+  const refreshSettings = useCallback(async () => {
+    if (!uid) return;
+    try {
+      const [st, ow] = await Promise.all([
+        supabase.from('app_settings').select('ads_enabled').eq('id', 1).maybeSingle(),
+        supabase.from('app_owners').select('user_id').eq('user_id', uid).maybeSingle(),
+      ]);
+      setAdsOn(!st.error && !!(st.data as { ads_enabled?: boolean } | null)?.ads_enabled);
+      setIsOwner(!ow.error && !!ow.data);
+    } catch { /* offline: keep what we had (ads stay off by default) */ }
+  }, [uid]);
+
+  const setAdsEnabled = useCallback(async (on: boolean) => {
+    const v = await rpc<boolean>('set_ads_enabled', { p_on: on });
+    setAdsOn(!!v);
+  }, []);
+
+  const markSupporter = useCallback(async () => {
+    await rpc('mark_supporter', {});
+    setProfile((p) => { const next = { ...DEFAULT_PROFILE, ...(p || {}), supporter: true }; if (keys) write(keys.profile, next); return next; });
+  }, [keys]);
+
   const signOut = useCallback(async () => { await supabase.auth.signOut(); }, []);
 
   const deleteAccount = useCallback(async () => {
@@ -348,7 +382,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       photosRef.current = ph; setPhotosState(ph);
       setFriends(f); setFeed(fd);
       setProfile({ ...DEFAULT_PROFILE, name: String(session?.user.user_metadata?.name || ''), ...(p || {}) });
-      refreshMine(); refreshProfile(); refreshFriends(); refreshFeed();
+      refreshMine(); refreshProfile(); refreshFriends(); refreshFeed(); refreshSettings();
     })();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -358,16 +392,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid) return;
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') { flush(); refreshFriends(); refreshFeed(); if (!profile?.code) refreshProfile(); }
+      if (s === 'active') { flush(); refreshFriends(); refreshFeed(); refreshSettings(); if (!profile?.code) refreshProfile(); }
     });
     const timer = setInterval(() => { if (outbox.current.length) flush(); }, 30000);
     return () => { sub.remove(); clearInterval(timer); };
-  }, [uid, flush, refreshFriends, refreshFeed, refreshProfile, profile?.code]);
+  }, [uid, flush, refreshFriends, refreshFeed, refreshProfile, refreshSettings, profile?.code]);
 
   const photosOf = useCallback((entryId: string) => photos.filter((p) => p.entry_id === entryId), [photos]);
 
   const value: Store = {
     ready, session, profile, mine, feed, photos, urls, friends, pending, syncText, feedError,
+    adsEnabled, isOwner, showAds: adsEnabled && !profile?.supporter, setAdsEnabled, markSupporter,
     newId: randomUUID, photosOf, requestUrls,
     saveEntry, deleteEntry, refreshMine, refreshFeed, refreshFriends,
     addFriend, respondFriend, removeFriend, rename, setShareDefault, changeAll, deleteAccount, signOut,

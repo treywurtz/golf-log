@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AdBanner } from '@/components/AdBanner';
 import { bySeason, EntryRow } from '@/components/EntryRow';
 import { Button, Chip, Field, Rule, T } from '@/components/ui';
 import { avg } from '@/lib/format';
@@ -14,7 +15,8 @@ type Filter = 'all' | Kind;
 
 export default function MyLog() {
   const c = useColors();
-  const { mine, syncText, refreshMine } = useStore();
+  const { mine, syncText, refreshMine, showAds } = useStore();
+  const [scrolled, setScrolled] = useState(false); // the ad only appears once you scroll
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -54,6 +56,8 @@ export default function MyLog() {
         contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 760, width: '100%', alignSelf: 'center' }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.soft} />}
         keyboardShouldPersistTaps="handled"
+        onScroll={(e) => { if (!scrolled && e.nativeEvent.contentOffset.y > 240) setScrolled(true); }}
+        scrollEventThrottle={100}
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 6 }}>
             <View>
@@ -103,6 +107,7 @@ export default function MyLog() {
           </View>
         }
       />
+      {showAds && scrolled ? <AdBanner onRemove={() => router.navigate('/friends')} /> : null}
     </SafeAreaView>
   );
 }

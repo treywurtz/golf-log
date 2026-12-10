@@ -48,7 +48,7 @@ export type Op =
 
 export type Friend = { id: string; name: string; status: 'pending' | 'accepted'; incoming: boolean };
 
-export type Profile = { name: string; code: string; share_golf: boolean; share_life: boolean };
+export type Profile = { name: string; code: string; share_golf: boolean; share_life: boolean; supporter: boolean };
 
 export type Course = {
   name: string;

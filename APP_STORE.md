@@ -123,3 +123,26 @@ phone (or I can produce them at the exact size from the app):
 4. A life event with photos
 5. Friends' Feed
 6. Sharing settings in the Friends tab
+
+## If ads are turned on later
+
+Before flipping **Show ads** on, add these to App Privacy (Google's ad SDK collects them for
+non-personalized ads, frequency capping and fraud prevention). Keep "used to track you": **No**,
+since the app only requests non-personalized ads and never asks to track.
+
+| Data type | Used for | Linked to the user? | Tracking? |
+|---|---|---|---|
+| Identifiers → Device ID | Third-Party Advertising | No | No |
+| Usage Data → Advertising Data | Third-Party Advertising | No | No |
+| Diagnostics → Crash Data, Performance Data | Third-Party Advertising | No | No |
+| Location → Coarse Location (from IP address) | Third-Party Advertising | No | No |
+
+Check Google's current "Data disclosure" page for the Mobile Ads SDK when the time comes, since
+their list can change. Also answer **Yes** to "Does your app contain ads?" in the age-rating questions.
+
+## The Supporter purchase
+
+In-App Purchases → Non-Consumable, ID `com.treygolflog.app.supporter`, reference name
+"Supporter", display name "Supporter", description "Help keep the app running. Removes ads."
+It needs its own review screenshot (the Support card in the Friends tab) and is reviewed with the
+next app version. The Paid Apps agreement and banking must be set up on the developer account.

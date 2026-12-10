@@ -33,6 +33,31 @@ Run these in Supabase → SQL Editor, in order, once each (both are safe to run 
 1. `supabase/1-setup.sql` — accounts, friend codes, friends, privacy rules (already run on the live project)
 2. `supabase/2-life-events-and-photos.sql` — turns rounds into entries (golf or life event),
    adds photos + the private `photos` storage bucket, and the sharing defaults. Keeps existing rounds.
+3. `supabase/3-ads-and-supporters.sql` — the app-wide ads switch (starts **off**), app owners,
+   and the Supporter flag. After running it, run the last line in it with your email to make
+   yourself the owner. The **Owner settings → Show ads** switch then appears in your Friends tab.
+
+## Ads and the Supporter purchase (ready, switched off)
+
+- **Where ads show:** only in the iPhone app, only in My Log, only once you scroll: a small
+  banner just above the tab bar with an "Ad · Remove ads" link. Never on the opening screen, the
+  forms, the photo viewer, the website, or for Supporters. Non-personalized only, so the app
+  never shows Apple's "Allow tracking?" pop-up.
+- **Turning ads on later** (when you need Supabase's $25/month plan):
+  1. Make an AdMob account (admob.google.com), add the iPhone app, and create a Banner ad unit.
+  2. In `app.json`, replace the two test `ca-app-pub-3940256099942544~…` app IDs with your
+     AdMob app IDs. Put the banner's ad unit ID in `AD_UNIT_IOS` in `src/lib/config.ts`.
+     Then build and release an update. Until `AD_UNIT_IOS` is filled in, no ads can show.
+  3. Update the App Store privacy answers (see APP_STORE.md, "If ads are turned on").
+  4. Flip **Owner settings → Show ads**. It takes effect the next time people open the app,
+     with no app update needed. Flip it off the same way.
+- **Supporter:** a one-time, non-consumable in-app purchase that removes ads for good, with
+  "Restore an earlier purchase" for new phones. Create it in App Store Connect → your app →
+  In-App Purchases → **Non-Consumable**, product ID `com.treygolflog.app.supporter`, price tier
+  around $2.99. Until it exists, the Supporter card simply doesn't appear. It's iPhone-only.
+  **Money from purchases goes to whoever owns the App Store developer account**, which is your
+  friend's account while the app is published there. Agree on that, or transfer the app first.
+- Ads and the App Store purchase need a real build (EAS). They don't run in Expo Go or on the website.
 
 ## The website
 
