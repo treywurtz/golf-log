@@ -11,6 +11,7 @@ const FONT_FILES = {
   serifBold: require('@expo-google-fonts/lora/700Bold/Lora_700Bold.ttf'),
   serifItalic: require('@expo-google-fonts/lora/400Regular_Italic/Lora_400Regular_Italic.ttf'),
   condensed: require('@expo-google-fonts/oswald/600SemiBold/Oswald_600SemiBold.ttf'),
+  display: require('@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf'),
   body: require('@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf'),
   bodyBold: require('@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf'),
 };
@@ -50,14 +51,14 @@ export class Pdf {
     p.doc.registerFontkit(fontkit);
     p.doc.setTitle(title);
     p.doc.setCreator('Golf Log');
-    const [sb, si, cd, b, bb] = await Promise.all([
-      fontBytes(FONT_FILES.serifBold), fontBytes(FONT_FILES.serifItalic), fontBytes(FONT_FILES.condensed),
-      fontBytes(FONT_FILES.body), fontBytes(FONT_FILES.bodyBold),
+    const titleFile = t.titleFace === 'condensed' ? FONT_FILES.condensed : t.titleFace === 'display' ? FONT_FILES.display : FONT_FILES.serifBold;
+    const [tf, si, b, bb] = await Promise.all([
+      fontBytes(titleFile), fontBytes(FONT_FILES.serifItalic), fontBytes(FONT_FILES.body), fontBytes(FONT_FILES.bodyBold),
     ]);
-    // Lora subsets cleanly; Source Sans and Oswald lose letters when subset, so they go in whole.
+    // Lora subsets cleanly; the others lose letters when subset, so they go in whole.
     const embed = (x: ArrayBuffer, subset: boolean) => p.doc.embedFont(x, { subset });
     p.f = {
-      title: await embed(t.titleFace === 'condensed' ? cd : sb, t.titleFace !== 'condensed'),
+      title: await embed(tf, t.titleFace === 'serif'),
       italic: await embed(si, true),
       body: await embed(b, false),
       bold: await embed(bb, false),

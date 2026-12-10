@@ -25,7 +25,10 @@ type Store = {
   isOwner: boolean;         // can flip that switch
   showAds: boolean;         // ads on, and this person isn't a Supporter
   setAdsEnabled: (on: boolean) => Promise<void>;
+  aiDesigns: boolean;       // "describe your own look" switch (starts off)
+  setAiDesigns: (on: boolean) => Promise<void>;
   markSupporter: () => Promise<void>;
+  refreshSettings: () => Promise<void>;
   newId: () => string;
   photosOf: (entryId: string) => Photo[];
   requestUrls: (paths: string[]) => void;
@@ -73,6 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [syncText, setSyncText] = useState('');
   const [feedError, setFeedError] = useState('');
   const [adsEnabled, setAdsOn] = useState(false);
+  const [aiDesigns, setAiOn] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
 
   const uid = session?.user.id ?? null;
@@ -335,10 +339,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!uid) return;
     try {
       const [st, ow] = await Promise.all([
-        supabase.from('app_settings').select('ads_enabled').eq('id', 1).maybeSingle(),
+        supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
         supabase.from('app_owners').select('user_id').eq('user_id', uid).maybeSingle(),
       ]);
-      setAdsOn(!st.error && !!(st.data as { ads_enabled?: boolean } | null)?.ads_enabled);
+      const set = st.error ? null : (st.data as { ads_enabled?: boolean; ai_designs?: boolean } | null);
+      setAdsOn(!!set?.ads_enabled);
+      setAiOn(!!set?.ai_designs);
       setIsOwner(!ow.error && !!ow.data);
     } catch { /* offline: keep what we had (ads stay off by default) */ }
   }, [uid]);
@@ -346,6 +352,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setAdsEnabled = useCallback(async (on: boolean) => {
     const v = await rpc<boolean>('set_ads_enabled', { p_on: on });
     setAdsOn(!!v);
+  }, []);
+
+  const setAiDesigns = useCallback(async (on: boolean) => {
+    const v = await rpc<boolean>('set_ai_designs', { p_on: on });
+    setAiOn(!!v);
   }, []);
 
   const markSupporter = useCallback(async () => {
@@ -403,6 +414,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, session, profile, mine, feed, photos, urls, friends, pending, syncText, feedError,
     adsEnabled, isOwner, showAds: adsEnabled && !profile?.supporter, setAdsEnabled, markSupporter,
+    aiDesigns, setAiDesigns, refreshSettings,
     newId: randomUUID, photosOf, requestUrls,
     saveEntry, deleteEntry, refreshMine, refreshFeed, refreshFriends,
     addFriend, respondFriend, removeFriend, rename, setShareDefault, changeAll, deleteAccount, signOut,

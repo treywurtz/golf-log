@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, Chip, Field, Rule, T } from '@/components/ui';
+import { Button, Card, Chip, confirm, Field, Rule, T, Toggle } from '@/components/ui';
 import { PRINT_ORDERS } from '@/lib/config';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
-import { fileName, makePrint, photoSource, POSTER_SIZES, PRODUCTS, TEMPLATES, type PrintOptions, type Product, type TemplateId } from '@/print';
+import {
+  deleteLook, designLook, fileName, loadLooks, lookTemplate, makePrint, photoSource, POSTER_SIZES, PRODUCTS, TEMPLATES,
+  type Look, type PrintOptions, type Product, type Template,
+} from '@/print';
 import { deliver } from '@/print/deliver';
 
 const DEFAULT_TITLE: Record<Product, (first: string) => string> = {
@@ -18,11 +21,16 @@ const DEFAULT_TITLE: Record<Product, (first: string) => string> = {
 /** Posters and books made from your log, as a PDF. Free for now. */
 export default function Print() {
   const c = useColors();
-  const { mine, profile, photosOf } = useStore();
+  const { mine, profile, photosOf, aiDesigns, refreshSettings } = useStore();
   const first = (profile?.name || '').trim().split(/\s+/)[0] || '';
 
   const [product, setProduct] = useState<Product>('poster');
-  const [template, setTemplate] = useState<TemplateId>('vintage');
+  const [template, setTemplate] = useState<string>('vintage');
+  const [looks, setLooks] = useState<Look[]>([]);
+  const [describing, setDescribing] = useState(false);
+  const [idea, setIdea] = useState('');
+  const [designing, setDesigning] = useState(false);
+  const [designMsg, setDesignMsg] = useState('');
   const [title, setTitle] = useState<string | null>(null); // null = the default for the product
   const [subtitle, setSubtitle] = useState('');
   const years = useMemo(() => [...new Set(mine.map((e) => Number(e.date.slice(0, 4))))].sort(), [mine]);
@@ -36,6 +44,33 @@ export default function Print() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
+
+  useEffect(() => { refreshSettings(); loadLooks().then(setLooks); }, [refreshSettings]);
+
+  const allLooks: Template[] = useMemo(() => [...Object.values(TEMPLATES), ...looks.map(lookTemplate)], [looks]);
+  const look = allLooks.find((t) => t.id === template) ?? TEMPLATES.vintage;
+  const isCustom = look.id.startsWith('look:');
+
+  const design = async () => {
+    setDesigning(true); setDesignMsg('');
+    try {
+      const { look: l, left } = await designLook(idea);
+      setLooks((ls) => [l, ...ls]);
+      setTemplate('look:' + l.id);
+      setDescribing(false); setIdea('');
+      setDesignMsg(`Made “${l.name}”. ${left === 1 ? '1 design' : `${left} designs`} left today.`);
+    } catch (e) {
+      setDesignMsg(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+    } finally { setDesigning(false); }
+  };
+
+  const removeLook = () => confirm(`Delete “${look.name}”?`, 'This look will be gone. PDFs you already made stay as they are.', 'Delete look', async () => {
+    try {
+      await deleteLook(look.id.slice(5));
+      setLooks((ls) => ls.filter((l) => 'look:' + l.id !== look.id));
+      setTemplate('vintage'); setDesignMsg('');
+    } catch (e) { setDesignMsg(e instanceof Error ? e.message : 'Couldn’t delete it.'); }
+  });
 
   const y0 = from ?? years[0] ?? new Date().getFullYear();
   const y1 = to ?? years[years.length - 1] ?? new Date().getFullYear();
@@ -62,7 +97,7 @@ export default function Print() {
         title: shownTitle.trim() || DEFAULT_TITLE[product](first), subtitle: subtitle.trim(),
         from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize,
       };
-      const pdf = await makePrint(product, template, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
+      const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
       const name = fileName(o.title);
       await deliver(pdf, name);
       setDone(Platform.OS === 'web' ? `Downloaded “${name}”.` : `“${name}” is ready.`);
@@ -83,7 +118,7 @@ export default function Print() {
         <T kind="bold">{label}</T>
         <T kind="soft">{help}</T>
       </View>
-      <Switch value={value} onValueChange={set} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF" accessibilityLabel={label} />
+      <Toggle value={value} onValueChange={set} label={label} />
     </View>
   );
 
@@ -119,19 +154,20 @@ export default function Print() {
 
         <View style={{ gap: 10 }}>
           <T kind="bold">Pick a look</T>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {(Object.keys(TEMPLATES) as TemplateId[]).map((k) => {
-              const t = TEMPLATES[k], on = template === k;
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {allLooks.map((t) => {
+              const on = template === t.id;
+              const face = t.titleFace === 'condensed' ? fonts.bodyBold : t.titleFace === 'display' ? fonts.titleMed : fonts.title;
               return (
-                <Pressable key={k} onPress={() => { setTemplate(k); setDone(''); }} style={{ flex: 1 }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t.name}>
+                <Pressable key={t.id} onPress={() => { setTemplate(t.id); setDone(''); }} style={{ width: 112 }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t.name}>
                   <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.green : c.rule, padding: 4, gap: 6 }}>
                     <View style={{ aspectRatio: product === 'poster' ? 4 / 3 : 8.5 / 11, backgroundColor: t.paper, borderRadius: 6, padding: 8, justifyContent: 'center', alignItems: 'center', gap: 5, borderWidth: t.border === 'none' ? 0 : 1, borderColor: t.rule }}>
-                      <T style={{ color: t.ink, fontFamily: t.titleFace === 'condensed' ? fonts.bodyBold : fonts.title, fontSize: 13, textAlign: 'center' }} numberOfLines={2}>
+                      <T style={{ color: t.ink, fontFamily: face, fontSize: 13, textAlign: 'center' }} numberOfLines={2}>
                         {t.upperTitles ? 'GOLF LOG' : 'Golf Log'}
                       </T>
                       <View style={{ width: '50%', height: 2, backgroundColor: t.accent }} />
                       <View style={{ flexDirection: 'row', gap: 3 }}>
-                        {[0, 1, 2].map((i) => <View key={i} style={{ width: 14, height: 10, backgroundColor: t.tile, borderWidth: 0.5, borderColor: t.rule }} />)}
+                        {[0, 1, 2].map((i) => <View key={i} style={{ width: 14, height: 10, backgroundColor: t.hero !== 'none' && i === 1 ? t.accent : t.tile, borderWidth: 0.5, borderColor: t.rule }} />)}
                       </View>
                     </View>
                     <T kind="bold" style={{ textAlign: 'center', fontSize: 13 }} numberOfLines={1}>{t.name}</T>
@@ -139,8 +175,34 @@ export default function Print() {
                 </Pressable>
               );
             })}
-          </View>
-          <T kind="soft">{TEMPLATES[template].blurb}</T>
+            {aiDesigns ? (
+              <Pressable onPress={() => { setDescribing(true); setDesignMsg(''); }} style={{ width: 112 }} accessibilityRole="button" accessibilityLabel="Describe your own look">
+                <View style={{ borderRadius: 10, borderWidth: 2, borderStyle: 'dashed', borderColor: c.green, padding: 4, gap: 6, flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 120 }}>
+                  <T kind="title" style={{ fontSize: 28, color: c.green }}>+</T>
+                  <T kind="bold" style={{ textAlign: 'center', fontSize: 13 }}>Describe your own</T>
+                </View>
+              </Pressable>
+            ) : null}
+          </ScrollView>
+          <T kind="soft">{look.blurb || (isCustom ? 'Your own look.' : '')}</T>
+          {isCustom ? <Button kind="link" title="Delete this look" onPress={removeLook} style={{ alignSelf: 'flex-start' }} /> : null}
+          {describing ? (
+            <Card style={{ gap: 10 }}>
+              <Field label="Describe the look you want" value={idea} onChangeText={setIdea} maxLength={300} multiline
+                placeholder="e.g. Augusta in April: deep green and yellow, classy, my best round big" style={{ minHeight: 72, textAlignVertical: 'top' }} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {['Old scorecard, faded pencil', 'Black and gold, bold', 'Navy and white, seaside links'].map((x) => (
+                  <Chip key={x} label={x} onPress={() => setIdea(x)} />
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button kind="main" title={designing ? 'Designing…' : 'Design it'} busy={designing} disabled={designing || idea.trim().length < 3} onPress={design} style={{ flex: 1 }} />
+                <Button title="Cancel" onPress={() => setDescribing(false)} disabled={designing} />
+              </View>
+              <T kind="soft">Colours and type only; your rounds and names are never sent. Up to 10 designs a day.</T>
+            </Card>
+          ) : null}
+          {designMsg ? <T style={{ color: /^Made/.test(designMsg) ? c.green : c.red }}>{designMsg}</T> : null}
         </View>
 
         <View style={{ gap: 12 }}>

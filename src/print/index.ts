@@ -3,15 +3,15 @@ import { supabase } from '@/lib/supabase';
 import { makeGolfBook, makeYearbook } from './books';
 import type { PhotoSource, PrintInput, PrintOptions } from './data';
 import { makePoster } from './poster';
-import { TEMPLATES, type Product, type TemplateId } from './templates';
+import type { Product, Template } from './templates';
 
 export { PRODUCTS, TEMPLATES } from './templates';
-export type { Product, TemplateId } from './templates';
+export type { Product, Template, TemplateId } from './templates';
+export { deleteLook, designLook, loadLooks, lookTemplate, type Look } from './looks';
 export type { PrintOptions } from './data';
 export { POSTER_SIZES } from './poster';
 
-export function makePrint(product: Product, template: TemplateId, o: PrintOptions, input: PrintInput): Promise<Uint8Array> {
-  const t = TEMPLATES[template];
+export function makePrint(product: Product, t: Template, o: PrintOptions, input: PrintInput): Promise<Uint8Array> {
   if (product === 'poster') return makePoster(t, o, input);
   if (product === 'golfbook') return makeGolfBook(t, o, input);
   return makeYearbook(t, o, input);

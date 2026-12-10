@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Switch, TextInput, View } from 'react-native';
-import { Button, Chip, Field, Rule, T } from '@/components/ui';
+import { TextInput, View } from 'react-native';
+import { Button, Chip, Field, Rule, T, Toggle } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
@@ -67,14 +67,13 @@ export function NoteField({ value, onChange, placeholder }: { value: string; onC
 
 /** "Share with friends" on or off for this one entry. */
 export function ShareSwitch({ shared, onChange }: { shared: boolean; onChange: (v: boolean) => void }) {
-  const c = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
       <View style={{ flex: 1 }}>
         <T kind="bold">Share with friends</T>
         <T kind="soft">{shared ? 'Friends you’ve accepted can see this.' : 'Only you can see this.'}</T>
       </View>
-      <Switch value={shared} onValueChange={onChange} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF" accessibilityLabel="Share with friends" />
+      <Toggle value={shared} onValueChange={onChange} label="Share with friends" />
     </View>
   );
 }

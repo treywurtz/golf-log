@@ -1,8 +1,8 @@
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, confirm, Field, Rule, T } from '@/components/ui';
+import { Button, Card, confirm, Field, Rule, T, Toggle } from '@/components/ui';
 import { PRIVACY_URL } from '@/lib/config';
 import { useStore } from '@/lib/store';
 import { isOffline } from '@/lib/supabase';
@@ -88,7 +88,7 @@ export default function Friends() {
             <T kind="bold">{label}</T>
             <T kind="soft">{on ? 'New ones start shared with friends.' : 'New ones start private.'}</T>
           </View>
-          <Switch value={on} onValueChange={(v) => setDefault(kind, v)} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF" accessibilityLabel={`Share new ${label.toLowerCase()} with friends`} />
+          <Toggle value={on} onValueChange={(v) => setDefault(kind, v)} label={`Share new ${label.toLowerCase()} with friends`} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Button small title={`Share all (${count(true)})`} disabled={!count(true)} onPress={() => changeAll(kind, true)} />
@@ -124,6 +124,14 @@ export default function Friends() {
     const go = async () => { try { await s.setAdsEnabled(on); setAdsMsg(on ? 'Ads are on for everyone who isn’t a Supporter.' : 'Ads are off for everyone.'); } catch (e) { setAdsMsg(errText(e)); } };
     if (on) confirm('Turn ads on for everyone?', 'Before you do, update the App Store privacy answers for ads (see APP_STORE.md). Supporters never see ads.', 'Turn on', go, false);
     else go();
+  };
+
+  const [aiMsg, setAiMsg] = useState('');
+  const flipAi = async (on: boolean) => {
+    try {
+      await s.setAiDesigns(on);
+      setAiMsg(on ? 'People can describe their own looks in Posters & books (10 a day each).' : 'AI designs are off. Looks already made still work.');
+    } catch (e) { setAiMsg(errText(e)); }
   };
 
   const deleteAccount = () => confirm(
@@ -223,9 +231,17 @@ export default function Friends() {
                   <T kind="bold">Show ads</T>
                   <T kind="soft">A small ad above the tab bar in {LABELS.myTab}, iPhone app only. Never for Supporters.</T>
                 </View>
-                <Switch value={s.adsEnabled} onValueChange={flipAds} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF" accessibilityLabel="Show ads" />
+                <Toggle value={s.adsEnabled} onValueChange={flipAds} label="Show ads" />
               </View>
               {adsMsg ? <T kind="soft">{adsMsg}</T> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T kind="bold">AI designs</T>
+                  <T kind="soft">“Describe your own look” in Posters & books. Needs the AI key set up first (see README).</T>
+                </View>
+                <Toggle value={s.aiDesigns} onValueChange={flipAi} label="AI designs" />
+              </View>
+              {aiMsg ? <T kind="soft">{aiMsg}</T> : null}
             </View>
           ) : null}
 

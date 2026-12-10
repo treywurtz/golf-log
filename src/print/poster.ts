@@ -35,18 +35,22 @@ export async function makePoster(t: Template, o: PrintOptions, input: PrintInput
 
   // Stat tiles
   const tiles = [
-    { n: String(g.rounds), l: 'rounds' },
-    { n: String(g.courses.length), l: g.courses.length === 1 ? 'course' : 'courses' },
-    { n: fmt1(g.avg), l: 'average' },
-    { n: g.best == null ? '–' : String(g.best), l: 'best round' },
-    { n: String(g.years.length), l: g.years.length === 1 ? 'season' : 'seasons' },
+    { k: 'rounds', n: String(g.rounds), l: 'rounds' },
+    { k: 'courses', n: String(g.courses.length), l: g.courses.length === 1 ? 'course' : 'courses' },
+    { k: 'average', n: fmt1(g.avg), l: 'average' },
+    { k: 'best', n: g.best == null ? '–' : String(g.best), l: 'best round' },
+    { k: 'seasons', n: String(g.years.length), l: g.years.length === 1 ? 'season' : 'seasons' },
   ];
-  const tg = u(24), tw = (CW - tg * (tiles.length - 1)) / tiles.length, ty = u(318), th = u(128);
+  // A look can feature one number: its tile is twice as wide and filled with the accent colour.
+  const hero = t.hero !== 'none' ? tiles.findIndex((x) => x.k === t.hero) : -1;
+  const tg = u(24), units = tiles.length + (hero >= 0 ? 1 : 0), tw = (CW - tg * (tiles.length - 1)) / units, ty = u(318), th = u(128);
+  let tx = M;
   tiles.forEach((tile, i) => {
-    const x = M + i * (tw + tg);
-    p.rect(x, ty, tw, th, t.tile, t.border === 'none' ? undefined : t.rule, u(1));
-    p.text(tile.n, x, ty + u(16), { font: p.f.title, size: u(58), color: t.accent, maxW: tw, align: 'center' });
-    p.text(tile.l.toUpperCase(), x, ty + u(88), { font: p.f.bold, size: u(17), color: t.soft, maxW: tw, align: 'center' });
+    const big = i === hero, w = big ? tw * 2 : tw;
+    p.rect(tx, ty, w, th, big ? t.accent : t.tile, t.border === 'none' || big ? undefined : t.rule, u(1));
+    p.text(tile.n, tx, ty + (big ? u(4) : u(16)), { font: p.f.title, size: big ? u(76) : u(58), color: big ? t.paper : t.accent, maxW: w, align: 'center' });
+    p.text(tile.l.toUpperCase(), tx, ty + u(88), { font: p.f.bold, size: u(17), color: big ? t.paper : t.soft, maxW: w, align: 'center' });
+    tx += w + tg;
   });
 
   // Three columns

@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import {
-  ActivityIndicator, Alert, Platform, Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
+  ActivityIndicator, Alert, Platform, Pressable, Switch, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { fonts, useColors } from '@/lib/theme';
 
@@ -94,6 +94,15 @@ export function Chip({ label, onPress, selected, dashed, onRemove }: {
       <Text style={{ fontFamily: fonts.body, fontSize: 15, color: selected ? c.bg : c.ink }}>{dashed ? `+ ${label}` : label}</Text>
       {onRemove ? <Text style={{ marginLeft: 8, fontSize: 18, color: c.soft }}>×</Text> : null}
     </Pressable>
+  );
+}
+
+/** An on/off switch in the app's colours. (On the website the "on" knob needs its own colour.) */
+export function Toggle({ value, onValueChange, label }: { value: boolean; onValueChange: (v: boolean) => void; label: string }) {
+  const c = useColors();
+  return (
+    <Switch value={value} onValueChange={onValueChange} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF"
+      accessibilityLabel={label} {...(Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF' } as object) : {})} />
   );
 }
 
