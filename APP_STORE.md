@@ -146,3 +146,20 @@ In-App Purchases → Non-Consumable, ID `com.treygolflog.app.supporter`, referen
 "Supporter", display name "Supporter", description "Help keep the app running. Removes ads."
 It needs its own review screenshot (the Support card in the Friends tab) and is reviewed with the
 next app version. The Paid Apps agreement and banking must be set up on the developer account.
+
+
+## If AI designs or ordering prints are turned on later
+
+Update the App Privacy answers before (or right after) turning these on.
+
+| Data | Why | Linked to the person | Tracking |
+|---|---|---|---|
+| Name, Email Address, Physical Address (Contact Info) | Ordering prints: shipping | Yes | No |
+| Purchase History (Purchases) | The order list in the app | Yes | No |
+| Other User Content | The look description sent to the AI, and saved looks | Yes | No |
+
+Reminders don't add anything; they stay on the phone.
+
+**App Review notes, add:** "Printed posters are physical goods shipped to the customer, so they're paid
+with Stripe on a web page, not In-App Purchase, as Apple's rules require for physical goods."
+Give the reviewer the demo account and say ordering can be tested with Stripe's test card if test mode is on.
