@@ -1,13 +1,14 @@
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, confirm, Field, Rule, T } from '@/components/ui';
 import { PRIVACY_URL } from '@/lib/config';
 import { useStore } from '@/lib/store';
 import { isOffline } from '@/lib/supabase';
 import { fonts, useColors } from '@/lib/theme';
-import type { Friend } from '@/lib/types';
+import { LABELS } from '@/lib/labels';
+import type { Friend, Kind } from '@/lib/types';
 
 const MESSAGES: Record<string, string> = {
   sent: 'Request sent. They’ll see it next time they open the app.',
@@ -59,9 +60,46 @@ export default function Friends() {
     else s.signOut();
   };
 
+  const [shareMsg, setShareMsg] = useState('');
+  const setDefault = async (kind: Kind, v: boolean) => {
+    try { await s.setShareDefault(kind, v); setShareMsg(''); } catch (e) { setShareMsg(errText(e)); }
+  };
+  const changeAll = (kind: Kind, share: boolean) => {
+    const what = kind === 'golf' ? 'golf round' : 'life event';
+    const n = s.mine.filter((e) => e.kind === kind && e.private === share).length;
+    confirm(
+      share ? `Share all ${n} ${what}${n === 1 ? '' : 's'}?` : `Make all ${n} ${what}${n === 1 ? '' : 's'} private?`,
+      share ? 'Every friend you’ve accepted will be able to see them, photos too.' : 'Friends won’t see them anymore. You can still share any one of them again.',
+      share ? 'Share all' : 'Make private',
+      async () => {
+        try { const done = await s.changeAll(kind, share); setShareMsg(`${done} ${what}${done === 1 ? '' : 's'} ${share ? 'shared' : 'made private'}.`); }
+        catch (e) { setShareMsg((e as Error)?.message === 'offline' ? 'No signal. Try again when your changes have synced.' : errText(e)); }
+      },
+      false,
+    );
+  };
+  const shareRow = (kind: Kind, label: string, on: boolean) => {
+    const count = (v: boolean) => s.mine.filter((e) => e.kind === kind && e.private === v).length;
+    return (
+      <View key={kind} style={{ paddingVertical: 12, gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <T kind="bold">{label}</T>
+            <T kind="soft">{on ? 'New ones start shared with friends.' : 'New ones start private.'}</T>
+          </View>
+          <Switch value={on} onValueChange={(v) => setDefault(kind, v)} trackColor={{ true: c.green, false: c.rule }} thumbColor="#FFFFFF" accessibilityLabel={`Share new ${label.toLowerCase()} with friends`} />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Button small title={`Share all (${count(true)})`} disabled={!count(true)} onPress={() => changeAll(kind, true)} />
+          <Button small title={`Make all private (${count(false)})`} disabled={!count(false)} onPress={() => changeAll(kind, false)} />
+        </View>
+      </View>
+    );
+  };
+
   const deleteAccount = () => confirm(
     'Delete your account?',
-    'This permanently deletes every round you’ve logged and removes you from your friends’ lists. It can’t be undone.',
+    'This permanently deletes everything you’ve logged, photos too, and removes you from your friends’ lists. It can’t be undone.',
     'Delete my account',
     async () => { try { await s.deleteAccount(); } catch (e) { setAcctMsg(errText(e)); } },
   );
@@ -89,7 +127,7 @@ export default function Friends() {
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await s.refreshFriends(); setRefreshing(false); }} tintColor={c.soft} />}
         >
-          <T kind="title">Friends</T>
+          <T kind="title">{LABELS.friendsTab}</T>
 
           <Card style={{ marginTop: 16, gap: 8 }}>
             <T kind="h2">Your friend code</T>
@@ -121,6 +159,15 @@ export default function Friends() {
 
           {section('Waiting for them to accept', outgoing, (f) => row(f,
             <Button small title="Cancel" onPress={() => act(() => s.removeFriend(f.id))} />, 'request sent'))}
+
+          <View style={{ marginTop: 34 }}>
+            <T kind="h2">Sharing</T>
+            <T kind="soft" style={{ marginTop: 2 }}>Only friends you’ve accepted ever see what you share. Each entry also has its own switch.</T>
+            {shareRow('golf', 'Golf rounds', s.profile?.share_golf ?? true)}
+            <Rule />
+            {shareRow('life', 'Life events', s.profile?.share_life ?? false)}
+            {shareMsg ? <T kind="soft">{shareMsg}</T> : null}
+          </View>
 
           <View style={{ marginTop: 34, gap: 10 }}>
             <T kind="h2">Your account</T>

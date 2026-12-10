@@ -97,7 +97,7 @@ export function allCourses(mine: Round[], nearby: NearbyCache | null, here: Poin
   for (const r of mine) {
     const k = (r.course || '').toLowerCase();
     if (!k) continue;
-    const c = map.get(k) || { name: r.course, city: r.city || '', state: r.state || '', lat: r.lat, lon: r.lon, mine: 0, dist: null };
+    const c = map.get(k) || { name: r.course || '', city: r.city || '', state: r.state || '', lat: r.lat, lon: r.lon, mine: 0, dist: null };
     c.mine++;
     if (!c.city && r.city) c.city = r.city;
     if (!c.state && r.state) c.state = r.state;

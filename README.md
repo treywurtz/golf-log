@@ -1,21 +1,44 @@
-# Golf Log — iPhone app
+# Golf Log — iPhone app (and website)
 
-The App Store version of Golf Log. It uses the **same Supabase project** as the
-web version, so accounts, rounds and friends are shared between them.
+The App Store version of Golf Log: golf rounds and life events, with photos,
+friends and per-entry sharing. The same code builds the **website** (see
+"The website" below), so there's one app to keep up, not two.
 
 Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 
 | Screen | File |
 |---|---|
 | Sign in / create account / reset password | `src/app/sign-in.tsx` |
-| My Rounds (stats, seasons, search) | `src/app/(tabs)/index.tsx` |
-| Friends' Rounds (feed, filter by friend) | `src/app/(tabs)/feed.tsx` |
-| Friends (code, requests, account, delete account) | `src/app/(tabs)/friends.tsx` |
-| Log / edit a round (GPS courses, scores, note) | `src/app/round.tsx` |
+| My Log (golf + life events, filter, stats, search) | `src/app/(tabs)/index.tsx` |
+| Friends' Feed (filter by friend) | `src/app/(tabs)/feed.tsx` |
+| Friends (code, requests, sharing settings, account) | `src/app/(tabs)/friends.tsx` |
+| "What are you tracking today?" | `src/app/new.tsx` |
+| Log / edit a round (GPS courses, scores, photos) | `src/app/round.tsx` |
+| Log / edit a life event (photos) | `src/app/event.tsx` |
+| Full-screen photos | `src/app/photo.tsx` |
 
-Data and syncing (works with no signal, catches up later): `src/lib/store.tsx`.
+**Renaming things:** every name the app shows for itself and its tabs
+("My Log" is a placeholder) is in `src/lib/labels.ts`. The home-screen name
+is `name` in `app.json`.
+
+Data and syncing (works with no signal, photos included): `src/lib/store.tsx`.
+Photos (pick, shrink to 1600 px + 400 px thumbnail, upload): `src/lib/photos.ts`.
 Course lookup (GPS + OpenStreetMap): `src/lib/courses.ts`.
 Supabase address and key: `src/lib/config.ts`.
+
+## Database
+
+Run these in Supabase → SQL Editor, in order, once each (both are safe to run again):
+
+1. `supabase/1-setup.sql` — accounts, friend codes, friends, privacy rules (already run on the live project)
+2. `supabase/2-life-events-and-photos.sql` — turns rounds into entries (golf or life event),
+   adds photos + the private `photos` storage bucket, and the sharing defaults. Keeps existing rounds.
+
+## The website
+
+`npx expo export --platform web` builds the website into `dist/`. It includes
+the privacy and help pages (`public/privacy.html`, `public/support.html`) and
+can be added to an iPhone home screen. Drag the `dist` folder onto Netlify.
 
 ---
 
@@ -81,8 +104,9 @@ EAS builds the iPhone app in the cloud, so no Mac is needed.
 
 ## 3. Before submitting for review
 
-- Put the privacy policy online (it's `privacy.html` in the web folder) and
-  set `PRIVACY_URL` in `src/lib/config.ts`.
+- Put the website online (the privacy policy is `/privacy.html` on it), replace
+  `CONTACT_EMAIL` in `public/privacy.html` and `public/support.html`, and set
+  `PRIVACY_URL` in `src/lib/config.ts`.
 - Fill in the listing from `APP_STORE.md`.
 - Make a **demo account** for Apple's reviewer (an email + password with a
   few rounds and a friend), and put it in the review notes.

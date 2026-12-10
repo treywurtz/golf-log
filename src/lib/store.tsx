@@ -3,8 +3,9 @@ import type { Session } from '@supabase/supabase-js';
 import { randomUUID } from 'expo-crypto';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { BUCKET, forgetLocal, removeFiles, uploadFiles } from './photos';
 import { isOffline, supabase } from './supabase';
-import { clean, Friend, Op, Profile, Round } from './types';
+import { clean, Entry, Friend, Kind, Op, Photo, Profile } from './types';
 
 type AddFriendResult = 'sent' | 'accepted' | 'pending' | 'already' | 'self' | 'not_found';
 
@@ -12,15 +13,19 @@ type Store = {
   ready: boolean;
   session: Session | null;
   profile: Profile | null;
-  mine: Round[];
-  feed: Round[];
+  mine: Entry[];
+  feed: Entry[];
+  photos: Photo[];          // mine and friends' shared ones, in order
+  urls: Record<string, string>;
   friends: Friend[];
-  pending: number; // changes waiting to sync
+  pending: number;          // changes waiting to sync
   syncText: string;
   feedError: string;
   newId: () => string;
-  saveRound: (r: Round) => void;
-  deleteRound: (id: string) => void;
+  photosOf: (entryId: string) => Photo[];
+  requestUrls: (paths: string[]) => void;
+  saveEntry: (e: Entry, addPhotos?: Photo[], removePhotos?: Photo[]) => void;
+  deleteEntry: (id: string) => void;
   refreshMine: () => Promise<void>;
   refreshFeed: () => Promise<void>;
   refreshFriends: () => Promise<void>;
@@ -28,6 +33,8 @@ type Store = {
   respondFriend: (id: string, accept: boolean) => Promise<void>;
   removeFriend: (id: string) => Promise<void>;
   rename: (name: string) => Promise<void>;
+  setShareDefault: (kind: Kind, share: boolean) => Promise<void>;
+  changeAll: (kind: Kind, share: boolean) => Promise<number>;
   deleteAccount: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -43,16 +50,19 @@ const read = async <T,>(k: string, d: T): Promise<T> => {
   try { const v = await AsyncStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; }
 };
 const write = (k: string, v: unknown) => { AsyncStorage.setItem(k, JSON.stringify(v)).catch(() => {}); };
-
-/** Turn any thrown value into an Error with a readable message. */
 const asError = (e: unknown) => (e instanceof Error ? e : new Error(String((e as { message?: string })?.message ?? e)));
+const filesOf = (ps: Photo[]) => ps.flatMap((p) => [p.path, p.thumb_path]);
+const byPos = (a: Photo, b: Photo) => a.position - b.position;
+const DEFAULT_PROFILE: Profile = { name: '', code: '', share_golf: true, share_life: false };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [mine, setMine] = useState<Round[]>([]);
-  const [feed, setFeed] = useState<Round[]>([]);
+  const [mine, setMine] = useState<Entry[]>([]);
+  const [feed, setFeed] = useState<Entry[]>([]);
+  const [photos, setPhotosState] = useState<Photo[]>([]);
+  const [urls, setUrls] = useState<Record<string, string>>({});
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pending, setPending] = useState(0);
   const [syncText, setSyncText] = useState('');
@@ -60,15 +70,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const uid = session?.user.id ?? null;
   const outbox = useRef<Op[]>([]);
-  const mineRef = useRef<Round[]>([]);
+  const mineRef = useRef<Entry[]>([]);
+  const photosRef = useRef<Photo[]>([]);
   const flushing = useRef(false);
+  const wantUrls = useRef(new Set<string>());
+  const haveUrls = useRef(new Set<string>());
+  const urlTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keys = useMemo(() => (uid ? {
     mine: `golflog.mine.${uid}`, outbox: `golflog.outbox.${uid}`, friends: `golflog.friends.${uid}`,
-    profile: `golflog.profile.${uid}`, feed: `golflog.feed.${uid}`,
+    profile: `golflog.profile.${uid}`, feed: `golflog.feed.${uid}`, photos: `golflog.photos.${uid}`,
   } : null), [uid]);
 
-  const setMineBoth = useCallback((rows: Round[]) => {
+  const setMineBoth = useCallback((rows: Entry[]) => {
     mineRef.current = rows; setMine(rows); if (keys) write(keys.mine, rows);
+  }, [keys]);
+  const setPhotos = useCallback((ps: Photo[]) => {
+    photosRef.current = ps; setPhotosState(ps); if (keys) write(keys.photos, ps);
   }, [keys]);
   const setOutbox = useCallback((ops: Op[]) => {
     outbox.current = ops; setPending(ops.length); if (keys) write(keys.outbox, ops);
@@ -79,25 +96,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
     const { data } = supabase.auth.onAuthStateChange((_ev, s) => {
       if (!s) { // signed out: forget the last person's data on screen
-        mineRef.current = []; outbox.current = [];
+        mineRef.current = []; outbox.current = []; photosRef.current = [];
+        haveUrls.current.clear(); wantUrls.current.clear();
         setMine([]); setFeed([]); setFriends([]); setProfile(null); setPending(0); setSyncText('');
+        setPhotosState([]); setUrls({});
       }
       setSession(s);
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  /* ---------- syncing my rounds ---------- */
+  /* ---------- photo addresses (short-lived links, fetched in batches) ---------- */
+  const requestUrls = useCallback((paths: string[]) => {
+    let added = false;
+    for (const p of paths) if (p && !haveUrls.current.has(p) && !wantUrls.current.has(p)) { wantUrls.current.add(p); added = true; }
+    if (!added || urlTimer.current) return;
+    urlTimer.current = setTimeout(async () => {
+      urlTimer.current = null;
+      const batch = [...wantUrls.current];
+      wantUrls.current.clear();
+      try {
+        const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(batch, 60 * 60 * 24);
+        if (error) throw error;
+        const next: Record<string, string> = {};
+        for (const d of data || []) if (d.signedUrl && d.path) { next[d.path] = d.signedUrl; haveUrls.current.add(d.path); }
+        setUrls((u) => ({ ...u, ...next }));
+      } catch { /* offline: try again next time they're asked for */ }
+    }, 60);
+  }, []);
+
+  /* ---------- syncing ---------- */
   const flush = useCallback(async () => {
     if (flushing.current || !uid) return;
     flushing.current = true;
     while (outbox.current.length) {
       const op = outbox.current[0];
       try {
-        const res = op.t === 'up'
-          ? await supabase.from('rounds').upsert({ ...op.row, user_id: uid })
-          : await supabase.from('rounds').delete().eq('id', op.id);
-        if (res.error) throw res.error;
+        if (op.t === 'up') {
+          const { error } = await supabase.from('entries').upsert({ ...op.row, user_id: uid });
+          if (error) throw error;
+        } else if (op.t === 'del') {
+          if (op.files.length) await removeFiles(op.files).catch((e) => { if (isOffline(e)) throw e; });
+          const { error } = await supabase.from('entries').delete().eq('id', op.id);
+          if (error) throw error;
+        } else if (op.t === 'photo') {
+          const p = op.photo;
+          if (p.local && p.localThumb) {
+            try { await uploadFiles(p.local, p.localThumb, p.path, p.thumb_path); }
+            catch (e) {
+              if (isOffline(e)) throw e;
+              if (/load|read|not found|no such file/i.test(asError(e).message)) throw new Error('A photo on this phone went missing before it could upload.');
+              throw e;
+            }
+          }
+          const { local: _l, localThumb: _t, user_id: _u, ...row } = p;
+          const { error } = await supabase.from('photos').upsert({ ...row, user_id: uid });
+          if (error) throw error;
+          forgetLocal(p.local, p.localThumb);
+          setPhotos(photosRef.current.map((x) => (x.id === p.id ? { ...x, local: null, localThumb: null } : x)));
+        } else {
+          const { error } = await supabase.from('photos').delete().eq('id', op.id);
+          if (error) throw error;
+          await removeFiles(op.files).catch((e) => { if (isOffline(e)) throw e; });
+        }
         setOutbox(outbox.current.slice(1));
       } catch (e) {
         if (isOffline(e)) break;
@@ -109,45 +170,72 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const n = outbox.current.length;
     if (n) setSyncText(`No signal. ${n} change${n === 1 ? '' : 's'} will sync when you’re back online.`);
     else setSyncText((t) => (t.startsWith('One change') ? t : ''));
-  }, [uid, setOutbox]);
+  }, [uid, setOutbox, setPhotos]);
 
-  const applyOps = (rows: Round[]) => {
-    let list = [...rows];
+  /** Lay changes still waiting to upload over what the server sent. */
+  const applyOps = (rows: Entry[], ps: Photo[]) => {
+    let list = [...rows], pl = [...ps];
     for (const op of outbox.current) {
-      if (op.t === 'up') {
-        const i = list.findIndex((r) => r.id === op.row.id);
-        if (i >= 0) list[i] = op.row; else list.push(op.row);
-      } else list = list.filter((r) => r.id !== op.id);
+      if (op.t === 'up') { const i = list.findIndex((r) => r.id === op.row.id); if (i >= 0) list[i] = op.row; else list.push(op.row); }
+      else if (op.t === 'del') { list = list.filter((r) => r.id !== op.id); pl = pl.filter((p) => p.entry_id !== op.id); }
+      else if (op.t === 'photo') { if (!pl.some((p) => p.id === op.photo.id)) pl.push(op.photo); }
+      else pl = pl.filter((p) => p.id !== op.id);
     }
-    return list;
+    return { list, pl };
   };
 
   const refreshMine = useCallback(async () => {
     if (!uid) return;
     try {
-      const { data, error } = await supabase.from('rounds').select('*').eq('user_id', uid).order('date', { ascending: false });
-      if (error) throw error;
-      setMineBoth(applyOps((data || []).map((r) => clean(r as Round))));
+      const [er, pr] = await Promise.all([
+        supabase.from('entries').select('*').eq('user_id', uid).order('date', { ascending: false }),
+        supabase.from('photos').select('*').order('position', { ascending: true }).limit(5000),
+      ]);
+      if (er.error) throw er.error;
+      if (pr.error) throw pr.error;
+      // keep the on-phone copy of photos still uploading
+      const localById = new Map(photosRef.current.filter((p) => p.local).map((p) => [p.id, p]));
+      const server = (pr.data || []).map((p) => ({ ...(p as Photo), local: localById.get(p.id)?.local ?? null, localThumb: localById.get(p.id)?.localThumb ?? null }));
+      const { list, pl } = applyOps((er.data || []).map((r) => clean(r as Entry)), server);
+      setMineBoth(list);
+      setPhotos(pl.sort(byPos));
       await flush();
     } catch (e) {
-      setSyncText(isOffline(e) ? 'No signal. Showing rounds saved on this phone.' : 'Couldn’t load your rounds: ' + asError(e).message);
+      setSyncText(isOffline(e) ? 'No signal. Showing what’s saved on this phone.' : 'Couldn’t load your log: ' + asError(e).message);
     }
-  }, [uid, flush, setMineBoth]);
+  }, [uid, flush, setMineBoth, setPhotos]);
 
-  const saveRound = useCallback((row: Round) => {
+  const saveEntry = useCallback((row: Entry, addPhotos: Photo[] = [], removePhotos: Photo[] = []) => {
     const list = [...mineRef.current];
     const i = list.findIndex((r) => r.id === row.id);
     if (i >= 0) list[i] = row; else list.push(row);
     setMineBoth(list);
-    setOutbox([...outbox.current, { t: 'up', row }]);
+    const goneIds = new Set(removePhotos.map((p) => p.id));
+    setPhotos([...photosRef.current.filter((p) => !goneIds.has(p.id)), ...addPhotos].sort(byPos));
+    // a photo removed before it ever uploaded just drops its queued upload
+    const queuedIds = new Set(outbox.current.filter((o) => o.t === 'photo').map((o) => (o as { photo: Photo }).photo.id));
+    const ops: Op[] = [...outbox.current.filter((o) => !(o.t === 'photo' && goneIds.has(o.photo.id))), { t: 'up', row }];
+    for (const p of addPhotos) ops.push({ t: 'photo', photo: p });
+    for (const p of removePhotos) {
+      if (queuedIds.has(p.id)) forgetLocal(p.local, p.localThumb);
+      else ops.push({ t: 'photo-del', id: p.id, files: [p.path, p.thumb_path] });
+    }
+    setOutbox(ops);
     flush();
-  }, [flush, setMineBoth, setOutbox]);
+  }, [flush, setMineBoth, setPhotos, setOutbox]);
 
-  const deleteRound = useCallback((id: string) => {
+  const deleteEntry = useCallback((id: string) => {
+    const its = photosRef.current.filter((p) => p.entry_id === id);
     setMineBoth(mineRef.current.filter((r) => r.id !== id));
-    setOutbox([...outbox.current.filter((o) => !(o.t === 'up' && o.row.id === id)), { t: 'del', id }]);
+    setPhotos(photosRef.current.filter((p) => p.entry_id !== id));
+    const queued = new Set(outbox.current.filter((o) => o.t === 'photo' && o.photo.entry_id === id).map((o) => (o as { photo: Photo }).photo.id));
+    its.filter((p) => queued.has(p.id)).forEach((p) => forgetLocal(p.local, p.localThumb));
+    setOutbox([
+      ...outbox.current.filter((o) => !((o.t === 'up' && o.row.id === id) || (o.t === 'photo' && o.photo.entry_id === id))),
+      { t: 'del', id, files: filesOf(its.filter((p) => !queued.has(p.id))) },
+    ]);
     flush();
-  }, [flush, setMineBoth, setOutbox]);
+  }, [flush, setMineBoth, setPhotos, setOutbox]);
 
   /* ---------- friends ---------- */
   const refreshFriends = useCallback(async () => {
@@ -162,21 +250,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refreshFeed = useCallback(async () => {
     if (!uid || !keys) return;
     try {
-      const { data, error } = await supabase.from('rounds').select('*').neq('user_id', uid)
-        .order('date', { ascending: false }).order('created_at', { ascending: false }).limit(300);
-      if (error) throw error;
-      setFeed((data || []) as Round[]); write(keys.feed, data || []); setFeedError('');
+      const [er, pr] = await Promise.all([
+        supabase.from('entries').select('*').neq('user_id', uid)
+          .order('date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
+        supabase.from('photos').select('*').neq('user_id', uid).order('position', { ascending: true }).limit(3000),
+      ]);
+      if (er.error) throw er.error;
+      if (pr.error) throw pr.error;
+      setFeed((er.data || []) as Entry[]); write(keys.feed, er.data || []);
+      const theirs = (pr.data || []) as Photo[];
+      setPhotos([...photosRef.current.filter((p) => p.user_id === uid || !p.user_id || mineRef.current.some((m) => m.id === p.entry_id)), ...theirs].sort(byPos));
+      setFeedError('');
     } catch (e) {
-      setFeedError(isOffline(e) ? 'No signal. Showing the last rounds you loaded.' : asError(e).message);
+      setFeedError(isOffline(e) ? 'No signal. Showing what you loaded last time.' : asError(e).message);
     }
-  }, [uid, keys]);
+  }, [uid, keys, setPhotos]);
 
   const refreshProfile = useCallback(async () => {
     if (!uid || !keys) return;
     try {
-      const { data, error } = await supabase.from('profiles').select('name,code').eq('id', uid).maybeSingle();
+      const { data, error } = await supabase.from('profiles').select('name,code,share_golf,share_life').eq('id', uid).maybeSingle();
       if (error) throw error;
-      if (data) { setProfile(data as Profile); write(keys.profile, data); }
+      if (data) { const p = { ...DEFAULT_PROFILE, ...(data as Profile) }; setProfile(p); write(keys.profile, p); }
     } catch { /* keep the saved copy */ }
   }, [uid, keys]);
 
@@ -201,37 +296,58 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const removeFriend = useCallback(async (id: string) => {
     await rpc('remove_friend', { other: id });
     setFeed((f) => f.filter((r) => r.user_id !== id));
+    setPhotos(photosRef.current.filter((p) => p.user_id !== id));
     await refreshFriends();
-  }, [refreshFriends]);
+  }, [refreshFriends, setPhotos]);
 
-  const rename = useCallback(async (name: string) => {
+  const updateProfile = useCallback(async (fields: Partial<Profile>) => {
     if (!uid || !keys) return;
-    const { error } = await supabase.from('profiles').update({ name }).eq('id', uid);
+    const { error } = await supabase.from('profiles').update(fields).eq('id', uid);
     if (error) throw asError(error);
-    setProfile((p) => { const next = { code: p?.code || '', name }; write(keys.profile, next); return next; });
+    setProfile((p) => { const next = { ...DEFAULT_PROFILE, ...(p || {}), ...fields }; write(keys.profile, next); return next; });
   }, [uid, keys]);
+
+  const rename = useCallback((name: string) => updateProfile({ name }), [updateProfile]);
+  const setShareDefault = useCallback((kind: Kind, share: boolean) =>
+    updateProfile(kind === 'golf' ? { share_golf: share } : { share_life: share }), [updateProfile]);
+
+  const changeAll = useCallback(async (kind: Kind, share: boolean) => {
+    if (outbox.current.length) await flush();
+    if (outbox.current.length) throw new Error('offline');
+    const n = await rpc<number>('set_category_sharing', { p_kind: kind, p_share: share });
+    setMineBoth(mineRef.current.map((e) => (e.kind === kind ? { ...e, private: !share } : e)));
+    return n;
+  }, [flush, setMineBoth]);
 
   const signOut = useCallback(async () => { await supabase.auth.signOut(); }, []);
 
   const deleteAccount = useCallback(async () => {
+    if (!uid) return;
+    // files first: the database can't delete them itself
+    const { data, error } = await supabase.from('photos').select('path,thumb_path').eq('user_id', uid);
+    if (error) throw asError(error);
+    await removeFiles(filesOf((data || []) as Photo[]));
     await rpc('delete_my_account', {});
+    photosRef.current.forEach((p) => forgetLocal(p.local, p.localThumb));
     if (keys) await AsyncStorage.multiRemove(Object.values(keys)).catch(() => {});
     await supabase.auth.signOut();
-  }, [keys]);
+  }, [uid, keys]);
 
   /* ---------- on sign-in: show what's saved on the phone, then refresh ---------- */
   useEffect(() => {
     if (!uid || !keys) return;
     let live = true;
     (async () => {
-      const [m, o, f, p, fd] = await Promise.all([
-        read<Round[]>(keys.mine, []), read<Op[]>(keys.outbox, []), read<Friend[]>(keys.friends, []),
-        read<Profile | null>(keys.profile, null), read<Round[]>(keys.feed, []),
+      const [m, o, f, p, fd, ph] = await Promise.all([
+        read<Entry[]>(keys.mine, []), read<Op[]>(keys.outbox, []), read<Friend[]>(keys.friends, []),
+        read<Profile | null>(keys.profile, null), read<Entry[]>(keys.feed, []), read<Photo[]>(keys.photos, []),
       ]);
       if (!live) return;
-      mineRef.current = m; setMine(m); outbox.current = o; setPending(o.length);
+      mineRef.current = m.map((e) => clean(e)); setMine(mineRef.current);
+      outbox.current = o; setPending(o.length);
+      photosRef.current = ph; setPhotosState(ph);
       setFriends(f); setFeed(fd);
-      setProfile(p || { name: String(session?.user.user_metadata?.name || ''), code: '' });
+      setProfile({ ...DEFAULT_PROFILE, name: String(session?.user.user_metadata?.name || ''), ...(p || {}) });
       refreshMine(); refreshProfile(); refreshFriends(); refreshFeed();
     })();
     return () => { live = false; };
@@ -248,11 +364,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { sub.remove(); clearInterval(timer); };
   }, [uid, flush, refreshFriends, refreshFeed, refreshProfile, profile?.code]);
 
+  const photosOf = useCallback((entryId: string) => photos.filter((p) => p.entry_id === entryId), [photos]);
+
   const value: Store = {
-    ready, session, profile, mine, feed, friends, pending, syncText, feedError,
-    newId: randomUUID,
-    saveRound, deleteRound, refreshMine, refreshFeed, refreshFriends,
-    addFriend, respondFriend, removeFriend, rename, deleteAccount, signOut,
+    ready, session, profile, mine, feed, photos, urls, friends, pending, syncText, feedError,
+    newId: randomUUID, photosOf, requestUrls,
+    saveEntry, deleteEntry, refreshMine, refreshFeed, refreshFriends,
+    addFriend, respondFriend, removeFriend, rename, setShareDefault, changeAll, deleteAccount, signOut,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -24,7 +24,10 @@ function Shell() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="round" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="event" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="photo" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
     </>
   );

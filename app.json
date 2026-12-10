@@ -15,7 +15,9 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Golf Log uses your location to find golf courses near you when you log a round."
+        "NSLocationWhenInUseUsageDescription": "Golf Log uses your location to find golf courses near you when you log a round.",
+        "NSPhotoLibraryUsageDescription": "Golf Log lets you add photos from your library to your rounds and life events.",
+        "NSCameraUsageDescription": "Golf Log lets you take photos for your rounds and life events."
       }
     },
     "android": {
@@ -50,6 +52,15 @@
           "dark": {
             "backgroundColor": "#211A12"
           }
+        }
+      ],
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Golf Log lets you add photos from your library to your rounds and life events.",
+          "cameraPermission": "Golf Log lets you take photos for your rounds and life events.",
+          "microphonePermission": false
         }
       ]
     ],

@@ -1,35 +1,49 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { RefreshControl, SectionList, View } from 'react-native';
+import { RefreshControl, ScrollView, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { bySeason, RoundRow } from '@/components/RoundRow';
-import { Button, Field, Rule, T } from '@/components/ui';
+import { bySeason, EntryRow } from '@/components/EntryRow';
+import { Button, Chip, Field, Rule, T } from '@/components/ui';
 import { avg } from '@/lib/format';
+import { LABELS } from '@/lib/labels';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
+import type { Kind } from '@/lib/types';
 
-export default function MyRounds() {
+type Filter = 'all' | Kind;
+
+export default function MyLog() {
   const c = useColors();
   const { mine, syncText, refreshMine } = useStore();
+  const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   const year = String(new Date().getFullYear());
-  const scores = mine.map((r) => r.total).filter((x): x is number => !!x);
-  const stats = [
-    { n: String(mine.length), l: 'rounds' },
-    { n: String(mine.filter((r) => r.date.startsWith(year)).length), l: `in ${year}` },
-    { n: avg(scores), l: 'average' },
-    { n: scores.length ? String(Math.min(...scores)) : '–', l: 'best' },
-  ];
+  const golf = mine.filter((r) => r.kind === 'golf');
+  const life = mine.filter((r) => r.kind === 'life');
+  const scores = golf.map((r) => r.total).filter((x): x is number => !!x);
+  const stats = filter === 'life'
+    ? [
+      { n: String(life.length), l: 'life events' },
+      { n: String(life.filter((r) => r.date.startsWith(year)).length), l: `in ${year}` },
+    ]
+    : [
+      { n: String(golf.length), l: 'rounds' },
+      { n: String(golf.filter((r) => r.date.startsWith(year)).length), l: `in ${year}` },
+      { n: avg(scores), l: 'average' },
+      { n: scores.length ? String(Math.min(...scores)) : '–', l: 'best' },
+    ];
 
   const sections = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const rows = s ? mine.filter((r) => [r.course, r.city, r.state, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)) : mine;
+    const rows = mine.filter((r) => (filter === 'all' || r.kind === filter)
+      && (!s || [r.course, r.title, r.place, r.city, r.state, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)));
     return bySeason(rows);
-  }, [mine, q]);
+  }, [mine, q, filter]);
 
   const refresh = async () => { setRefreshing(true); await refreshMine(); setRefreshing(false); };
+  const open = (id: string, kind: Kind) => router.push({ pathname: kind === 'life' ? '/event' : '/round', params: { id } });
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
@@ -43,7 +57,7 @@ export default function MyRounds() {
         ListHeaderComponent={
           <View style={{ gap: 14, marginBottom: 6 }}>
             <View>
-              <T kind="title">My Golf Log</T>
+              <T kind="title">{LABELS.myTab}</T>
               {syncText ? <T kind="soft" style={{ marginTop: 4 }}>{syncText}</T> : null}
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -54,9 +68,16 @@ export default function MyRounds() {
                 </View>
               ))}
             </View>
-            <Button kind="main" title="Log a round" onPress={() => router.push('/round')} />
+            <Button kind="main" title="Log something" onPress={() => router.push('/new')} />
             {mine.length ? (
-              <Field value={q} onChangeText={setQ} placeholder="Search courses, people, notes" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search my rounds" />
+              <>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  <Chip label="Everything" selected={filter === 'all'} onPress={() => setFilter('all')} />
+                  <Chip label={LABELS.golfPlural} selected={filter === 'golf'} onPress={() => setFilter('golf')} />
+                  <Chip label={LABELS.lifePlural} selected={filter === 'life'} onPress={() => setFilter('life')} />
+                </ScrollView>
+                <Field value={q} onChangeText={setQ} placeholder="Search courses, events, people, notes" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search my log" />
+              </>
             ) : null}
           </View>
         }
@@ -64,20 +85,20 @@ export default function MyRounds() {
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: c.ink }}>
             <T kind="h2">{section.title}</T>
             <T kind="soft">
-              {section.data.length} round{section.data.length === 1 ? '' : 's'}
-              {section.scores.length ? ` · avg ${avg(section.scores)} · best ${section.best}` : ''}
+              {section.data.length} entr{section.data.length === 1 ? 'y' : 'ies'}
+              {section.scores.length ? ` · golf avg ${avg(section.scores)} · best ${section.best}` : ''}
             </T>
           </View>
         )}
         renderItem={({ item, section }) => (
-          <RoundRow r={item} best={!!item.total && item.total === section.best} onPress={() => router.push({ pathname: '/round', params: { id: item.id } })} />
+          <EntryRow e={item} best={item.kind === 'golf' && !!item.total && item.total === section.best} onPress={() => open(item.id, item.kind)} />
         )}
         ItemSeparatorComponent={Rule}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 16 }}>
-            <T kind="h2">{q ? `Nothing matches “${q}”` : 'No rounds yet'}</T>
+            <T kind="h2">{q ? `Nothing matches “${q}”` : mine.length ? 'Nothing here yet' : 'Nothing logged yet'}</T>
             <T kind="soft" style={{ textAlign: 'center', marginTop: 6 }}>
-              {q ? 'Try a course, a town, a name or a word from a note.' : 'Tap “Log a round” after your next round and it’ll show up here.'}
+              {q ? 'Try a course, an event, a name or a word from a note.' : 'Tap “Log something” after your next round or a day worth remembering.'}
             </T>
           </View>
         }

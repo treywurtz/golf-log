@@ -22,17 +22,17 @@ It can be shorter than the App Store name.
 
 ## Subtitle (30 max)
 
-`Log every round with friends` (28)
+`Your rounds and life, logged` (28)
 
 ## Promotional text (170 max, can change any time)
 
-`Keep a record of every round: where you played, who was with you, your score and a quick note. Add friends to see their rounds too.` (131)
+`Keep a record of every round and every day worth remembering, with photos. Share the ones you choose with friends.` (114)
 
 ## Description (4,000 max)
 
-> Golf Log is a simple scorebook for every round you play.
+> Golf Log is a simple scorebook for every round you play, and for the days you want to remember.
 >
-> After a round, jot down where you played, who you played with, your front and back nine, and a quick note about how it went. Over the seasons it builds into a record you'll be glad you kept.
+> After a round, jot down where you played, who you played with, your front and back nine, a quick note and a few photos. Log life events too: a wedding, a first fish, a new house. Over the years it builds into a record you'll be glad you kept.
 >
 > FIND THE COURSE IN A TAP
 > Standing on the first tee? Golf Log can spot the course you're at and fill in the town for you. Or type a few letters and pick from courses nearby and the ones you've played before.
@@ -40,11 +40,14 @@ It can be shorter than the App Store name.
 > SEASON BY SEASON
 > Your rounds are grouped by year, with your average and best score for each season. Search by course, town, playing partner or anything you wrote in a note.
 >
+> PHOTOS
+> Add up to six photos to any round or life event, from the camera or your camera roll. They follow the same privacy as the entry.
+>
 > PLAY ALONG WITH FRIENDS
-> Share your friend code. Once a friend accepts, you'll each see the other's rounds in Friends' Rounds. Mark any round private and it stays just yours.
+> Share your friend code. Once a friend accepts, you'll see what each other shares. Every entry has a Share with friends switch: rounds start shared, life events start private, and you can change either for everything at once.
 >
 > NO SIGNAL ON THE COURSE? NO PROBLEM
-> Rounds you log without a connection are saved on your phone and sync on their own once you're back online.
+> Anything you log without a connection, photos too, is saved on your phone and syncs on its own once you're back online.
 >
 > YOUR DATA, YOUR CALL
 > No ads. Your rounds are only seen by friends you accept. You can delete your account and everything in it from the app at any time.
@@ -79,7 +82,7 @@ or open public content (friends must accept each other), so it rates **4+**.
 >
 > Demo account: **YOU: make one** (email + password), log 3–4 rounds, and add a second demo account as a friend so the Friends' Rounds tab isn't empty.
 >
-> Location is only used when the user taps "Find courses near me" on the Log a round screen, to list golf courses nearby. Account deletion: Friends tab → Delete my account.
+> Location is only used when the user taps "Find courses near me" on the Log a round screen, to list golf courses nearby. The camera and photo library are only used when the user adds photos to an entry. Account deletion: Friends tab → Delete my account.
 
 ## App Privacy ("nutrition label") answers
 
@@ -89,7 +92,8 @@ In App Store Connect → App Privacy, answer **Yes, we collect data**, then:
 |---|---|---|---|---|
 | Contact Info → Email Address | Yes | App Functionality | Yes | No |
 | Contact Info → Name | Yes (the display name) | App Functionality | Yes | No |
-| User Content → Other User Content (rounds, notes, who you played with) | Yes | App Functionality | Yes | No |
+| User Content → Photos or Videos (photos added to entries) | Yes | App Functionality | Yes | No |
+| User Content → Other User Content (rounds, life events, notes, who you played with) | Yes | App Functionality | Yes | No |
 | Identifiers → User ID | Yes (account ID) | App Functionality | Yes | No |
 | Location → Coarse Location | See note | App Functionality | No | No |
 
@@ -113,8 +117,9 @@ At least one set is required for iPhone, in the size App Store Connect's
 media manager asks for. Once the app runs in TestFlight, take these on your
 phone (or I can produce them at the exact size from the app):
 
-1. My Rounds with a season of rounds
-2. Log a round, with "Playing [course] today?"
-3. Friends' Rounds feed
-4. Friends tab with your code
-5. Dark mode My Rounds (optional)
+1. My Log with rounds, life events and photos
+2. "What are you tracking today?"
+3. Log a round, with "Playing [course] today?" and photos
+4. A life event with photos
+5. Friends' Feed
+6. Sharing settings in the Friends tab

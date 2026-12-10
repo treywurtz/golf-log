@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { bySeason, RoundRow } from '@/components/RoundRow';
+import { bySeason, EntryRow } from '@/components/EntryRow';
 import { Button, Chip, Field, Rule, T } from '@/components/ui';
+import { LABELS } from '@/lib/labels';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
@@ -21,7 +22,7 @@ export default function FriendsRounds() {
   const sections = useMemo(() => {
     const s = q.trim().toLowerCase();
     const rows = feed.filter((r) => r.user_id && names.has(r.user_id) && (pick === 'all' || r.user_id === pick)
-      && (!s || [r.course, r.city, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)));
+      && (!s || [r.course, r.title, r.place, r.city, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)));
     return bySeason(rows);
   }, [feed, names, pick, q]);
 
@@ -38,7 +39,7 @@ export default function FriendsRounds() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
-            <T kind="title">Friends’ Rounds</T>
+            <T kind="title">{LABELS.feedTab}</T>
             {feedError ? <T kind="soft">{feedError}</T> : null}
             {accepted.length ? (
               <>
@@ -46,7 +47,7 @@ export default function FriendsRounds() {
                   <Chip label="Everyone" selected={pick === 'all'} onPress={() => setWho('all')} />
                   {accepted.map((f) => <Chip key={f.id} label={f.name} selected={pick === f.id} onPress={() => setWho(f.id)} />)}
                 </ScrollView>
-                <Field value={q} onChangeText={setQ} placeholder="Search courses, notes" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search friends’ rounds" />
+                <Field value={q} onChangeText={setQ} placeholder="Search courses, events, notes" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search friends’ entries" />
               </>
             ) : null}
           </View>
@@ -54,17 +55,17 @@ export default function FriendsRounds() {
         renderSectionHeader={({ section }) => (
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: c.ink }}>
             <T kind="h2">{section.title}</T>
-            <T kind="soft">{section.data.length} round{section.data.length === 1 ? '' : 's'}</T>
+            <T kind="soft">{section.data.length} entr{section.data.length === 1 ? 'y' : 'ies'}</T>
           </View>
         )}
-        renderItem={({ item }) => <RoundRow r={item} who={names.get(item.user_id || '')} />}
+        renderItem={({ item }) => <EntryRow e={item} who={names.get(item.user_id || '')} />}
         ItemSeparatorComponent={Rule}
         ListEmptyComponent={
           <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 16, gap: 6 }}>
-            <T kind="h2">{!accepted.length ? 'No friends yet' : q ? 'Nothing matches' : 'No rounds yet'}</T>
+            <T kind="h2">{!accepted.length ? 'No friends yet' : q ? 'Nothing matches' : 'Nothing shared yet'}</T>
             <T kind="soft" style={{ textAlign: 'center' }}>
-              {!accepted.length ? 'Add a friend with their code and their rounds will show up here.'
-                : q ? 'Try a different word.' : 'When your friends log rounds, they’ll show up here.'}
+              {!accepted.length ? 'Add a friend with their code and what they share will show up here.'
+                : q ? 'Try a different word.' : 'When your friends share rounds or life events, they’ll show up here.'}
             </T>
             {!accepted.length ? <Button title="Add a friend" onPress={() => router.navigate('/friends')} style={{ marginTop: 10 }} /> : null}
           </View>
