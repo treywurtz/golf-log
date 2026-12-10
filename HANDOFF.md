@@ -65,10 +65,8 @@ No one-way follow like Instagram. Trey was explicit about this.
 - Three looks: Vintage (tan and brown), Clubhouse (green and gold), Modern.
 - **Rule from the grandpa gift: never show how many rounds someone played with each person.**
   Lists of names are alphabetical with no counts. Counts per course are fine.
-- Free while the website is only for friends.
-- Once the app is public: charge for printed copies. A print-on-demand service (Lulu for books, Printful or similar for posters) prints and ships each order.
-  - Paid by normal card checkout, not Apple in-app purchase, since these are physical goods.
-  - Not built yet. The switch is `PRINT_ORDERS` in `src/lib/config.ts`.
+- PDFs are free. Once the app is public, people can pay for printed copies (built; see below).
+  - Paid by card on Stripe, not Apple in-app purchase, since these are physical goods.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 
 **Built the night of December 9 (Trey asked for every held-off idea except other sports). All switched OFF:**
