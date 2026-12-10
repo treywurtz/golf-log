@@ -16,6 +16,8 @@
   ],
   "exclude": [
     "node_modules",
-    "supabase/functions/design-look"
+    "supabase/functions/design-look",
+    "supabase/functions/print-order",
+    "supabase/functions/stripe-webhook"
   ]
 }

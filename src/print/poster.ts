@@ -13,7 +13,7 @@ export async function makePoster(t: Template, o: PrintOptions, input: PrintInput
   if (!rounds.length) throw new Error('There are no golf rounds in those years yet.');
   const g = golfSummary(rounds);
   const size = POSTER_SIZES[o.posterSize];
-  const p = await Pdf.create(t, size.w * IN, size.h * IN, o.title);
+  const p = await Pdf.create(t, size.w * IN, size.h * IN, o.title, ((o.bleedMm || 0) / 25.4) * IN);
   const s = p.W / (24 * IN); // scale from the 24-inch design
   const u = (n: number) => n * s;
   p.newPage();

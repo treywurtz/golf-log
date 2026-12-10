@@ -26,6 +26,8 @@ type Store = {
   showAds: boolean;         // ads on, and this person isn't a Supporter
   setAdsEnabled: (on: boolean) => Promise<void>;
   aiDesigns: boolean;       // "describe your own look" switch (starts off)
+  printOrders: boolean;     // ordering printed posters (starts off)
+  setPrintOrders: (on: boolean) => Promise<void>;
   setAiDesigns: (on: boolean) => Promise<void>;
   markSupporter: () => Promise<void>;
   refreshSettings: () => Promise<void>;
@@ -77,6 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [feedError, setFeedError] = useState('');
   const [adsEnabled, setAdsOn] = useState(false);
   const [aiDesigns, setAiOn] = useState(false);
+  const [printOrders, setPrintOn] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
 
   const uid = session?.user.id ?? null;
@@ -342,7 +345,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
         supabase.from('app_owners').select('user_id').eq('user_id', uid).maybeSingle(),
       ]);
-      const set = st.error ? null : (st.data as { ads_enabled?: boolean; ai_designs?: boolean } | null);
+      const set = st.error ? null : (st.data as { ads_enabled?: boolean; ai_designs?: boolean; print_orders?: boolean } | null);
+      setPrintOn(!!set?.print_orders);
       setAdsOn(!!set?.ads_enabled);
       setAiOn(!!set?.ai_designs);
       setIsOwner(!ow.error && !!ow.data);
@@ -357,6 +361,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setAiDesigns = useCallback(async (on: boolean) => {
     const v = await rpc<boolean>('set_ai_designs', { p_on: on });
     setAiOn(!!v);
+  }, []);
+
+  const setPrintOrders = useCallback(async (on: boolean) => {
+    const v = await rpc<boolean>('set_print_orders', { p_on: on });
+    setPrintOn(!!v);
   }, []);
 
   const markSupporter = useCallback(async () => {
@@ -414,7 +423,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, session, profile, mine, feed, photos, urls, friends, pending, syncText, feedError,
     adsEnabled, isOwner, showAds: adsEnabled && !profile?.supporter, setAdsEnabled, markSupporter,
-    aiDesigns, setAiDesigns, refreshSettings,
+    aiDesigns, setAiDesigns, printOrders, setPrintOrders, refreshSettings,
     newId: randomUUID, photosOf, requestUrls,
     saveEntry, deleteEntry, refreshMine, refreshFeed, refreshFriends,
     addFriend, respondFriend, removeFriend, rename, setShareDefault, changeAll, deleteAccount, signOut,

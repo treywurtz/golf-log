@@ -43,9 +43,13 @@ export class Pdf {
   f!: Fonts;
   W = 0;
   H = 0;
+  /** Extra paper past the trim edge that printers cut off ("bleed"). Drawing still uses trim coordinates. */
+  b = 0;
+  /** PDF y of a layout y (layout measures down from the top of the trimmed page). */
+  Y(y: number) { return this.H + this.b - y; }
   constructor(public t: Template) {}
 
-  static async create(t: Template, w: number, h: number, title: string) {
+  static async create(t: Template, w: number, h: number, title: string, bleed = 0) {
     const p = new Pdf(t);
     p.doc = await PDFDocument.create();
     p.doc.registerFontkit(fontkit);
@@ -63,25 +67,26 @@ export class Pdf {
       body: await embed(b, false),
       bold: await embed(bb, false),
     };
-    p.W = w; p.H = h;
+    p.W = w; p.H = h; p.b = bleed;
     return p;
   }
 
   newPage() {
-    this.page = this.doc.addPage([this.W, this.H]);
-    this.rect(0, 0, this.W, this.H, this.t.paper);
+    this.page = this.doc.addPage([this.W + 2 * this.b, this.H + 2 * this.b]);
+    this.page.drawRectangle({ x: 0, y: 0, width: this.W + 2 * this.b, height: this.H + 2 * this.b, color: hex(this.t.paper) });
+    if (this.b) this.page.setTrimBox(this.b, this.b, this.W, this.H);
     return this.page;
   }
 
   rect(x: number, y: number, w: number, h: number, fill?: string, stroke?: string, sw = 1) {
     this.page.drawRectangle({
-      x, y: this.H - y - h, width: w, height: h,
+      x: x + this.b, y: this.Y(y) - h, width: w, height: h,
       color: fill ? hex(fill) : undefined, borderColor: stroke ? hex(stroke) : undefined, borderWidth: stroke ? sw : 0,
     });
   }
 
   line(x1: number, y1: number, x2: number, y2: number, color: string, w = 1) {
-    this.page.drawLine({ start: { x: x1, y: this.H - y1 }, end: { x: x2, y: this.H - y2 }, thickness: w, color: hex(color) });
+    this.page.drawLine({ start: { x: x1 + this.b, y: this.Y(y1) }, end: { x: x2 + this.b, y: this.Y(y2) }, thickness: w, color: hex(color) });
   }
 
   /** A little flag, for the poster's header. */
@@ -89,7 +94,7 @@ export class Pdf {
     this.rect(x, y, s * 0.06, s, pole);
     const fx = x + s * 0.06;
     // svg paths are drawn from a top-left origin at (x, y) with y going down
-    this.page.drawSvgPath(`M 0 0 L ${s * 0.55} ${s * 0.17} L 0 ${s * 0.34} Z`, { x: fx, y: this.H - y, color: hex(flag) });
+    this.page.drawSvgPath(`M 0 0 L ${s * 0.55} ${s * 0.17} L 0 ${s * 0.34} Z`, { x: fx + this.b, y: this.Y(y), color: hex(flag) });
   }
 
   frame() {
@@ -135,7 +140,7 @@ export class Pdf {
     lines.forEach((ln, i) => {
       const w = this.width(ln, font, size);
       const dx = o.align === 'center' ? (o.maxW ? (o.maxW - w) / 2 : -w / 2) : o.align === 'right' ? (o.maxW ? o.maxW - w : -w) : 0;
-      this.page.drawText(ln, { x: x + dx, y: this.H - y - size * 0.92 - i * lh, size, font, color });
+      this.page.drawText(ln, { x: x + dx + this.b, y: this.Y(y) - size * 0.92 - i * lh, size, font, color });
     });
     return lines.length * lh;
   }
@@ -159,9 +164,9 @@ export class Pdf {
   photo(img: PDFImage, x: number, y: number, w: number, h: number, frame?: string) {
     const s = Math.max(w / img.width, h / img.height);
     const iw = img.width * s, ih = img.height * s;
-    const by = this.H - y - h;
-    this.page.pushOperators(pushGraphicsState(), rectangle(x, by, w, h), clip(), endPath());
-    this.page.drawImage(img, { x: x + (w - iw) / 2, y: by + (h - ih) / 2, width: iw, height: ih });
+    const by = this.Y(y) - h, px = x + this.b;
+    this.page.pushOperators(pushGraphicsState(), rectangle(px, by, w, h), clip(), endPath());
+    this.page.drawImage(img, { x: px + (w - iw) / 2, y: by + (h - ih) / 2, width: iw, height: ih });
     this.page.pushOperators(popGraphicsState());
     if (frame) this.rect(x, y, w, h, undefined, frame, 1);
   }

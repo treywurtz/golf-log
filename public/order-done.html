@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your order · Golf Log</title>
+<style>
+:root{color-scheme:light dark;--bg:#efe4cc;--ink:#3b2a19;--soft:#7a6248;--rule:#d9c7a4}
+@media (prefers-color-scheme:dark){:root{--bg:#211a12;--ink:#f0e4cc;--soft:#bfa985;--rule:#4a3b2a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Georgia,serif}
+main{max-width:680px;margin:0 auto;padding:40px 20px 60px}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px}
+h2{font-size:20px;margin:28px 0 4px}
+p{margin:0 0 10px}
+.muted{color:var(--soft);font-size:15px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1 id="h">Thanks for your order</h1>
+<p id="p">Your poster is paid for and on its way to the printer. It usually arrives in about a week. You'll get shipping emails at the address you gave.</p>
+<p class="muted">You can close this page and go back to Golf Log. Your orders are listed under My Log → Posters &amp; books.</p>
+</main>
+<script>
+if (new URLSearchParams(location.search).get('cancelled')) {
+  document.getElementById('h').textContent = 'No charge made';
+  document.getElementById('p').textContent = 'You left the payment page, so nothing was ordered. You can try again any time from Posters & books.';
+}
+</script>
+</body>
+</html>

@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Chip, confirm, Field, Rule, T, Toggle } from '@/components/ui';
-import { PRINT_ORDERS } from '@/lib/config';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 import {
@@ -11,6 +10,7 @@ import {
   type Look, type PrintOptions, type Product, type Template,
 } from '@/print';
 import { deliver } from '@/print/deliver';
+import { dollars, loadOrders, loadProducts, placeOrder, STATUS, type PrintOrder, type PrintProduct, type ShipTo } from '@/print/orders';
 
 const DEFAULT_TITLE: Record<Product, (first: string) => string> = {
   poster: (n) => (n ? `${n}’s Golf Log` : 'My Golf Log'),
@@ -29,7 +29,7 @@ function defaultTitle(product: Product, first: string, people: string[]) {
 /** Posters and books made from your log, as a PDF. Free for now. */
 export default function Print() {
   const c = useColors();
-  const { mine, profile, photosOf, aiDesigns, refreshSettings } = useStore();
+  const { mine, profile, photosOf, aiDesigns, printOrders, refreshSettings, session, newId } = useStore();
   const first = (profile?.name || '').trim().split(/\s+/)[0] || '';
 
   const [product, setProduct] = useState<Product>('poster');
@@ -55,6 +55,23 @@ export default function Print() {
   const [done, setDone] = useState('');
 
   useEffect(() => { refreshSettings(); loadLooks().then(setLooks); }, [refreshSettings]);
+
+  // Ordering printed posters
+  const [products, setProducts] = useState<PrintProduct[]>([]);
+  const [orders, setOrders] = useState<PrintOrder[]>([]);
+  const [ordering, setOrdering] = useState(false);
+  const [ship, setShip] = useState<ShipTo>({ name: profile?.name || '', line1: '', line2: '', city: '', state: '', zip: '', email: session?.user.email || '' });
+  const [orderBusy, setOrderBusy] = useState<string | null>(null);
+  const [orderMsg, setOrderMsg] = useState('');
+  useEffect(() => {
+    if (!printOrders) return;
+    loadProducts().then(setProducts);
+    loadOrders().then(setOrders);
+    // Coming back from the payment page: show the order's new status.
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') loadOrders().then(setOrders); });
+    return () => sub.remove();
+  }, [printOrders]);
+  const myOrders = orders.filter((o) => !o.user_id || o.user_id === session?.user.id);
 
   const allLooks: Template[] = useMemo(() => [...Object.values(TEMPLATES), ...looks.map(lookTemplate)], [looks]);
   const look = allLooks.find((t) => t.id === template) ?? TEMPLATES.vintage;
@@ -129,6 +146,31 @@ export default function Print() {
       setBusy(null);
     }
   };
+
+  const sale = product === 'poster' ? products.find((x) => x.key === `poster-${posterSize}`) : undefined;
+
+  const order = async () => {
+    if (!sale || !session) return;
+    setOrderMsg(''); setOrderBusy('Making the print file…');
+    try {
+      const o: PrintOptions = {
+        title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
+        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people, bleedMm: Number(sale.bleed_mm) || 0,
+      };
+      const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource });
+      setOrderBusy('Opening the payment page…');
+      const { url } = await placeOrder({ id: newId(), userId: session.user.id, product: sale.key, title: o.title, pdf, shipTo: ship });
+      setOrdering(false);
+      setOrderMsg('Finish paying on the Stripe page. Your order shows below.');
+      loadOrders().then(setOrders);
+      await Linking.openURL(url);
+    } catch (e) {
+      setOrderMsg(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+    } finally { setOrderBusy(null); }
+  };
+  const shipField = (k: keyof ShipTo, label: string, more: object = {}) => (
+    <Field label={label} value={ship[k] || ''} onChangeText={(v) => setShip((x) => ({ ...x, [k]: v }))} {...more} />
+  );
 
   const pickYear = (which: 'from' | 'to', y: number) => {
     if (which === 'from') { setFrom(y); if (y > y1) setTo(y); } else { setTo(y); if (y < y0) setFrom(y); }
@@ -289,8 +331,51 @@ export default function Print() {
               ? 'The PDF downloads to this device at full print size. Take it to any print shop, or print it at home.'
               : 'You’ll get the share sheet: save it to Files, print it, or send it to a print shop.'}
           </T>
-          {!PRINT_ORDERS ? <T kind="soft">Ordering a printed copy shipped to your door is coming once the app is in the App Store.</T> : null}
+          {!printOrders ? <T kind="soft">Ordering a printed copy shipped to your door is coming once the app is in the App Store.</T> : null}
         </View>
+
+        {printOrders && sale && !empty ? (
+          <Card style={{ gap: 10 }}>
+            <T kind="h2">Order a printed poster</T>
+            <T kind="soft">{sale.name}, printed on poster paper and shipped to you. {dollars(sale.price_cents)}, shipping in the US included.</T>
+            {!ordering ? (
+              <Button kind="main" title={`Order it for ${dollars(sale.price_cents)}`} onPress={() => { setOrdering(true); setOrderMsg(''); }} />
+            ) : (
+              <View style={{ gap: 10 }}>
+                {shipField('name', 'Name', { autoComplete: 'name', maxLength: 50 })}
+                {shipField('line1', 'Street address', { autoComplete: 'address-line1', maxLength: 35 })}
+                {shipField('line2', 'Apt, suite (optional)', { autoComplete: 'address-line2', maxLength: 35 })}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {shipField('city', 'City', { wrapStyle: { flex: 2 }, maxLength: 30 })}
+                  {shipField('state', 'State', { wrapStyle: { flex: 1 }, autoCapitalize: 'characters', maxLength: 2, placeholder: 'KY' })}
+                  {shipField('zip', 'ZIP', { wrapStyle: { flex: 1.3 }, keyboardType: 'number-pad', maxLength: 10 })}
+                </View>
+                {shipField('email', 'Email for shipping updates', { autoComplete: 'email', keyboardType: 'email-address', autoCapitalize: 'none' })}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Button kind="main" title={orderBusy || 'Continue to payment'} busy={!!orderBusy} disabled={!!orderBusy} onPress={order} style={{ flex: 1 }} />
+                  <Button title="Cancel" onPress={() => setOrdering(false)} disabled={!!orderBusy} />
+                </View>
+                <T kind="soft">US addresses only for now. You pay on Stripe’s secure page; Golf Log never sees your card.</T>
+              </View>
+            )}
+            {orderMsg ? <T style={{ color: /^Finish/.test(orderMsg) ? c.green : c.red }}>{orderMsg}</T> : null}
+          </Card>
+        ) : null}
+
+        {printOrders && myOrders.length ? (
+          <View style={{ gap: 8 }}>
+            <T kind="h2">Your orders</T>
+            {myOrders.map((o) => (
+              <View key={o.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.rule, gap: 2 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <T kind="bold" style={{ flex: 1 }} numberOfLines={1}>{o.title || 'Poster'}</T>
+                  <T kind="soft">{dollars(o.price_cents)}</T>
+                </View>
+                <T kind="soft">{STATUS[o.status] || o.status} · {new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · to {o.ship_to?.city}, {o.ship_to?.state}</T>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

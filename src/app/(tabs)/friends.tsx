@@ -1,8 +1,10 @@
 import * as Linking from 'expo-linking';
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RemindersCard } from '@/components/RemindersCard';
+import { dollars, loadOrders, type PrintOrder } from '@/print/orders';
 import { Button, Card, confirm, Field, Rule, T, Toggle } from '@/components/ui';
 import { PRIVACY_URL } from '@/lib/config';
 import { useStore } from '@/lib/store';
@@ -127,6 +129,23 @@ export default function Friends() {
     else go();
   };
 
+  const [printMsg, setPrintMsg] = useState('');
+  const [stuck, setStuck] = useState<PrintOrder[]>([]);
+  const { isOwner, printOrders } = s;
+  // Check for orders that need fixing each time this tab is opened.
+  useFocusEffect(useCallback(() => {
+    if (isOwner && printOrders) loadOrders().then((l) => setStuck(l.filter((o) => o.status === 'problem')));
+  }, [isOwner, printOrders]));
+  const flipPrint = (on: boolean) => {
+    const go = async () => {
+      try {
+        await s.setPrintOrders(on);
+        setPrintMsg(on ? 'People can order printed posters. Prices and products are in the print_products table.' : 'Ordering prints is off. Orders already paid still go through.');
+      } catch (e) { setPrintMsg(errText(e)); }
+    };
+    if (on) confirm('Turn on ordering prints?', 'Only do this once Stripe, Gelato and the products are set up (see README: Ordering printed posters).', 'Turn on', go, false);
+    else go();
+  };
   const [aiMsg, setAiMsg] = useState('');
   const flipAi = async (on: boolean) => {
     try {
@@ -245,6 +264,23 @@ export default function Friends() {
                 <Toggle value={s.aiDesigns} onValueChange={flipAi} label="AI designs" />
               </View>
               {aiMsg ? <T kind="soft">{aiMsg}</T> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T kind="bold">Order prints</T>
+                  <T kind="soft">“Order a printed poster” in Posters & books, paid with Stripe, printed by Gelato.</T>
+                </View>
+                <Toggle value={s.printOrders} onValueChange={flipPrint} label="Order prints" />
+              </View>
+              {printMsg ? <T kind="soft">{printMsg}</T> : null}
+              {stuck.length ? (
+                <View style={{ gap: 4, marginTop: 6 }}>
+                  <T kind="bold" style={{ color: c.red }}>{stuck.length === 1 ? '1 paid order needs you' : `${stuck.length} paid orders need you`}</T>
+                  {stuck.map((o) => (
+                    <T key={o.id} kind="soft">{o.ship_to?.name} · {dollars(o.price_cents)} · {o.problem || 'Unknown problem'} · order {o.id.slice(0, 8)}</T>
+                  ))}
+                  <T kind="soft">Fix it in Gelato, or refund it in Stripe.</T>
+                </View>
+              ) : null}
             </View>
           ) : null}
 

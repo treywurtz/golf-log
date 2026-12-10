@@ -12,6 +12,8 @@ export type PrintOptions = {
   posterSize: 'large' | 'medium';
   /** Only entries with any of these people in them (e.g. "Rounds with Grandpa"). Empty = everything. */
   people?: string[];
+  /** Extra paper past the edge for a print shop, in millimetres (posters only). 0 for a normal PDF. */
+  bleedMm?: number;
 };
 
 /** Fetches the bytes of one photo (full size or thumbnail); null if it can't be had. */
