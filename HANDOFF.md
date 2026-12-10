@@ -3,7 +3,7 @@
 Upload this file and `golf-log-iphone-app.zip` to a new Claude Project, then say:
 "Read HANDOFF.md and pick up where we left off."
 
-Last updated: December 9, 2026.
+Last updated: December 9, 2026 (late night).
 
 ---
 
@@ -16,7 +16,8 @@ This app lets Trey (and later anyone) keep the same kind of record.
 - **Golf rounds:** course (GPS finds nearby courses), city/state, who you played with, front/back/total, a note, photos.
 - **Life events:** what happened, date, who was there, where, a note, photos.
 - **Friends:** see what each friend chooses to share.
-- **Posters & books:** turn your log into a print-ready PDF.
+- **Posters & books:** turn your log into a print-ready PDF; design your own look with AI; order a printed poster.
+- **Reminders:** daily, weekly or monthly nudges to log golf and life events.
 
 **Goal:** a real Apple App Store app, live by **March/April 2027** (when Trey golfs outside again).
 It will be published through a friend's Apple Developer account. Trey is added as App Manager.
@@ -68,10 +69,19 @@ No one-way follow like Instagram. Trey was explicit about this.
 - Once the app is public: charge for printed copies. A print-on-demand service (Lulu for books, Printful or similar for posters) prints and ships each order.
   - Paid by normal card checkout, not Apple in-app purchase, since these are physical goods.
   - Not built yet. The switch is `PRINT_ORDERS` in `src/lib/config.ts`.
-- **Next idea: AI-designed looks.**
-  - The person describes a style, and an AI (Claude Haiku, a fraction of a cent per design) fills in a design recipe. The app draws it.
-  - Needs an Anthropic API key kept in a Supabase Edge Function, plus a daily limit per person.
-  - Trey asked about this on December 9 and hasn't said go yet.
+- **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
+
+**Built the night of December 9 (Trey asked for every held-off idea except other sports). All switched OFF:**
+- **AI-designed looks.** The person describes a style; Claude Haiku fills in a recipe of colours and type (about $0.0005 a design); the app draws it.
+  - Only the description is sent. Limit 10 a day each; up to 20 saved looks each.
+  - Owner switch: AI designs. Needs an Anthropic API key in Supabase (README: AI-designed looks).
+- **Ordering printed posters.** The person enters a US address and pays on Stripe; Gelato prints and ships.
+  - Prices live in the `print_products` table: default $45 for 24×18, $32 for 16×12, shipping included. Trey sets them.
+  - Paid orders that fail show up in Owner settings.
+  - Owner switch: Order prints. Needs Stripe and Gelato accounts (README: Ordering printed posters).
+  - **Books aren't orderable yet.** Pick a Gelato photo-book product first, then size the book layout to it.
+- **Reminders.** Golf and life events each off, daily, weekly or monthly, at a chosen time. iPhone only, set on the phone.
+- **Not built, on purpose:** other sports and custom trackers. They'd break the 3-button opening screen and the April scope.
 
 ## How it's built
 
@@ -82,9 +92,15 @@ No one-way follow like Instagram. Trey was explicit about this.
   - `APP_STORE.md` has the store listing text and the privacy answers.
 - **Checks passed December 9:**
   - Type check and lint are clean.
-  - A 58-step browser walkthrough of the website build passes: sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing settings, the ads switch, posters and books (PDF sizes, photos, private entries left out), and account deletion.
-  - The database privacy rules were tested on a local copy of the database.
-- **Not tested yet:** a real iPhone, the live Supabase project, ads and the Supporter purchase. Those last two need a real App Store build.
+  - An 86-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, and account deletion.
+  - Unit tests pass for the AI designer (18), ordering and payments (33) and reminders (13), using stand-ins for the AI, Stripe and Gelato.
+  - The database rules for all 5 scripts were tested on a local copy of the database.
+  - All of these tests are in `tests/` in the zip.
+- **Not tested yet:**
+  - A real iPhone and the live Supabase project.
+  - Ads and the Supporter purchase. These need a real App Store build.
+  - Reminders on a real phone.
+  - The real Anthropic, Stripe and Gelato services. Their keys don't exist yet; test with Stripe test mode and a Gelato draft order first.
 
 ## Accounts
 
@@ -95,16 +111,18 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 - **Claude:** a new Project with this file and the app zip.
 - **Supabase:**
   - If the current project was made with a work email, make a new one now, while it's nearly empty.
-  - Run the 3 scripts in `supabase/` in order. Then run the owner line at the bottom of script 3 with Trey's email.
+  - Run the 5 scripts in `supabase/` in order. Then run the owner line at the bottom of script 3 with Trey's email.
   - Put the new project URL and publishable key in `src/lib/config.ts`.
   - In Authentication, turn "Confirm email" off and make sure "Allow new users to sign up" is on.
   - Set the Site URL to the website address once it's live.
-- **Netlify** (the website), **Expo** (app builds), and later **Anthropic API** (AI designs) and **AdMob** (ads).
+- **Netlify** (the website) and **Expo** (app builds).
+- **When those features get turned on:** **Anthropic API** (AI designs), **Stripe** and **Gelato** (prints), **AdMob** (ads).
+- **The Supabase CLI** is needed to deploy the server functions in `supabase/functions/`.
 - **Also check:** Trey's job agreement for side-project or invention clauses before the app makes money. Claude isn't a lawyer.
 
 ## Still waiting on Trey
 
-1. Personal Supabase project (see above), with scripts 1–3 run and Trey made the owner.
+1. Personal Supabase project (see above), with scripts 1–5 run and Trey made the owner.
 2. Deploy the website (`golf-log-website.zip`) to Netlify. Then set the Site URL in Supabase.
 3. First real sign-up, plus a test with a photo and a poster.
 4. App name, a replacement for "My Log", and a contact email for the privacy and support pages (they say `CONTACT_EMAIL`).
@@ -112,10 +130,14 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 6. From the friend: an App Store Connect invite (App Manager) and the first build signed into his Apple account.
    Agree with him on who receives purchase money, or plan to transfer the app later.
 7. A demo account for Apple's reviewer.
+8. Whenever he wants them on:
+   - Anthropic key → AI designs.
+   - Stripe, Gelato and poster prices → ordering prints.
+   - Which Gelato photo book to offer → books for sale.
 
 ## Timeline
 
-- **Dec:** app foundation, life events, photos, sharing, ads/Supporter (off), posters and books. Done.
+- **Dec:** app foundation, life events, photos, sharing, ads/Supporter (off), posters and books, AI looks (off), ordering prints (off), reminders. Done.
 - **Jan:** Trey and friends use the website, give feedback, pick names.
 - **Feb:** first iPhone build through the friend's Apple account; TestFlight.
 - **Mar:** submit to the App Store.
