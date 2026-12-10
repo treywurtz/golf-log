@@ -85,6 +85,7 @@ export function Chip({ label, onPress, selected, dashed, onRemove }: {
       onPress={onPress ?? onRemove}
       accessibilityRole="button"
       accessibilityLabel={onRemove ? `Remove ${label}` : dashed ? `Add ${label}` : label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       style={{
         flexDirection: 'row', alignItems: 'center', minHeight: 38, paddingHorizontal: 14, borderRadius: 999,
         backgroundColor: selected ? c.ink : dashed ? 'transparent' : c.chip,

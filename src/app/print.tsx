@@ -18,6 +18,14 @@ const DEFAULT_TITLE: Record<Product, (first: string) => string> = {
   yearbook: (n) => (n ? `${n}’s Yearbook` : 'My Yearbook'),
 };
 
+/** "Grandpa", "Tom and Sam", "Tom, Sam and Ana" */
+const joinNames = (l: string[]) => (l.length <= 1 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+
+function defaultTitle(product: Product, first: string, people: string[]) {
+  if (!people.length) return DEFAULT_TITLE[product](first);
+  return product === 'yearbook' ? `Times with ${joinNames(people)}` : `Rounds with ${joinNames(people)}`;
+}
+
 /** Posters and books made from your log, as a PDF. Free for now. */
 export default function Print() {
   const c = useColors();
@@ -41,6 +49,7 @@ export default function Print() {
   const [includePrivate, setIncludePrivate] = useState(true);
   const [golfInYearbook, setGolfInYearbook] = useState(true);
   const [posterSize, setPosterSize] = useState<PrintOptions['posterSize']>('large');
+  const [people, setPeople] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -74,11 +83,24 @@ export default function Print() {
 
   const y0 = from ?? years[0] ?? new Date().getFullYear();
   const y1 = to ?? years[years.length - 1] ?? new Date().getFullYear();
-  const shownTitle = title ?? DEFAULT_TITLE[product](first);
+  const shownTitle = title ?? defaultTitle(product, first, people);
+  const kindFor = product === 'yearbook' ? 'life' : 'golf';
+  // Everyone who appears in this kind of entry, alphabetically (no counts).
+  const everyone = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const e of mine) {
+      if (e.kind !== kindFor && !(product === 'yearbook' && golfInYearbook)) continue;
+      for (const n of e.played_with || []) if (n.trim() && !m.has(n.trim().toLowerCase())) m.set(n.trim().toLowerCase(), n.trim());
+    }
+    return [...m.values()].sort((a, b) => a.localeCompare(b));
+  }, [mine, kindFor, product, golfInYearbook]);
+  const wanted = new Set(people.map((n) => n.toLowerCase()));
+  const togglePerson = (n: string) => setPeople((l) => (l.some((x) => x.toLowerCase() === n.toLowerCase()) ? l.filter((x) => x.toLowerCase() !== n.toLowerCase()) : [...l, n]));
 
   const inRange = mine.filter((e) => {
     const y = Number(e.date.slice(0, 4));
-    return y >= y0 && y <= y1 && (includePrivate || !e.private);
+    return y >= y0 && y <= y1 && (includePrivate || !e.private)
+      && (!wanted.size || (e.played_with || []).some((n) => wanted.has(n.trim().toLowerCase())));
   });
   const nGolf = inRange.filter((e) => e.kind === 'golf').length;
   const nLife = inRange.filter((e) => e.kind === 'life').length;
@@ -94,8 +116,8 @@ export default function Print() {
     setBusy('Getting started…');
     try {
       const o: PrintOptions = {
-        title: shownTitle.trim() || DEFAULT_TITLE[product](first), subtitle: subtitle.trim(),
-        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize,
+        title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
+        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people,
       };
       const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
       const name = fileName(o.title);
@@ -139,7 +161,7 @@ export default function Print() {
           {(Object.keys(PRODUCTS) as Product[]).map((k) => {
             const on = product === k;
             return (
-              <Pressable key={k} onPress={() => { setProduct(k); setDone(''); setError(''); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PRODUCTS[k].name}>
+              <Pressable key={k} onPress={() => { setProduct(k); setDone(''); setError(''); setPeople([]); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PRODUCTS[k].name}>
                 <Card style={{ borderWidth: 2, borderColor: on ? c.green : 'transparent', gap: 2 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                     <T kind="title" style={{ fontSize: 19 }}>{PRODUCTS[k].name}</T>
@@ -221,6 +243,17 @@ export default function Print() {
             <T kind="soft">To</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {years.map((y) => <Chip key={'t' + y} label={String(y)} selected={y === y1} onPress={() => pickYear('to', y)} />)}
+            </View>
+          </View>
+        ) : null}
+
+        {everyone.length ? (
+          <View style={{ gap: 8 }}>
+            <T kind="bold">Who’s in it</T>
+            <T kind="soft">{people.length ? `Only ${product === 'yearbook' ? 'times' : 'rounds'} with ${joinNames(people)}.` : 'Everyone. Pick people to make it about them, like “Rounds with Grandpa”.'}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Chip label="Everyone" selected={!people.length} onPress={() => setPeople([])} />
+              {everyone.map((n) => <Chip key={n} label={n} selected={wanted.has(n.toLowerCase())} onPress={() => togglePerson(n)} />)}
             </View>
           </View>
         ) : null}

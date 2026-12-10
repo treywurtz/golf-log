@@ -10,6 +10,8 @@ export type PrintOptions = {
   includePrivate: boolean;
   golfInYearbook: boolean;
   posterSize: 'large' | 'medium';
+  /** Only entries with any of these people in them (e.g. "Rounds with Grandpa"). Empty = everything. */
+  people?: string[];
 };
 
 /** Fetches the bytes of one photo (full size or thumbnail); null if it can't be had. */
@@ -25,8 +27,10 @@ export type PrintInput = {
 export const yearOf = (e: Entry) => Number(e.date.slice(0, 4));
 
 export function pick(entries: Entry[], o: PrintOptions, kind?: Entry['kind']) {
+  const want = new Set((o.people || []).map((n) => n.trim().toLowerCase()).filter(Boolean));
+  const withThem = (e: Entry) => !want.size || (e.played_with || []).some((n) => want.has(n.trim().toLowerCase()));
   return entries
-    .filter((e) => (!kind || e.kind === kind) && yearOf(e) >= o.from && yearOf(e) <= o.to && (o.includePrivate || !e.private))
+    .filter((e) => (!kind || e.kind === kind) && yearOf(e) >= o.from && yearOf(e) <= o.to && (o.includePrivate || !e.private) && withThem(e))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.created_at || '').localeCompare(b.created_at || ''));
 }
 
