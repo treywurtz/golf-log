@@ -71,7 +71,9 @@
           "delayAppMeasurementInit": true
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "expo-sharing",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

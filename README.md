@@ -9,13 +9,15 @@ Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 | Screen | File |
 |---|---|
 | Sign in / create account / reset password | `src/app/sign-in.tsx` |
-| My Log (golf + life events, filter, stats, search) | `src/app/(tabs)/index.tsx` |
+| Opening screen: "What are you tracking today?" + My Log button | `src/app/(tabs)/index.tsx` |
+| My Log (golf + life events, filter, stats, search) | `src/app/(tabs)/mylog.tsx` |
 | Friends' Feed (filter by friend) | `src/app/(tabs)/feed.tsx` |
 | Friends (code, requests, sharing settings, account) | `src/app/(tabs)/friends.tsx` |
-| "What are you tracking today?" | `src/app/new.tsx` |
+| "What are you tracking today?" (pop-up from My Log) | `src/app/new.tsx` |
 | Log / edit a round (GPS courses, scores, photos) | `src/app/round.tsx` |
 | Log / edit a life event (photos) | `src/app/event.tsx` |
 | Full-screen photos | `src/app/photo.tsx` |
+| Posters & books (from My Log) | `src/app/print.tsx` |
 
 **Renaming things:** every name the app shows for itself and its tabs
 ("My Log" is a placeholder) is in `src/lib/labels.ts`. The home-screen name
@@ -58,6 +60,41 @@ Run these in Supabase → SQL Editor, in order, once each (both are safe to run 
   **Money from purchases goes to whoever owns the App Store developer account**, which is your
   friend's account while the app is published there. Agree on that, or transfer the app first.
 - Ads and the App Store purchase need a real build (EAS). They don't run in Expo Go or on the website.
+
+## Posters and books (free PDFs for now)
+
+My Log → **Posters & books** makes a print-ready PDF from your own log:
+
+- **Golf poster**: 24 × 18 in or 16 × 12 in (both standard frame sizes). Stat tiles, every course with
+  rounds and best score, year by year, best rounds, everyone you played with (alphabetical, **no counts
+  next to names**, on purpose), highlights.
+- **Golf book**: 8.5 × 11 in. Cover, "At a glance", a chapter per season with every round, notes and up to
+  3 photos per round, and a "Played with" page at the end.
+- **Yearbook**: 8.5 × 11 in. A chapter per year: life events photo-first (date, title, where, who, note),
+  events without photos as short entries, and a "Golf in 2026" box for that year's rounds.
+- Three looks for each: **Vintage** (tan and brown, like grandpa's), **Clubhouse** (green and gold), **Modern**.
+- Options: title, a line under it, which years, photos, notes, private entries in or out.
+
+The PDF is built inside the app (`src/print/`, using pdf-lib), so it comes out at the exact size on the
+website and the iPhone alike. Browsers' own "Print → Save as PDF" can't be trusted with poster sizes on
+iPhone Safari, which is why it doesn't use that. The website downloads the file; the app opens the share
+sheet (Save to Files, Print, AirDrop…).
+
+Files: `templates.ts` (colours and fonts of each look; add a look here), `poster.ts`, `books.ts`,
+`kit.ts` (drawing helpers), `data.ts` (totals, dates), `deliver.ts` / `deliver.web.ts` (save or share).
+`metro.config.js` exists only to make pdf-lib bundle correctly; don't delete it.
+
+**Later, charging for printed copies:** `PRINT_ORDERS` in `src/lib/config.ts` is the switch (off).
+The plan: the person pays for the printed copy, the app sends the same PDF and their address to a
+print-on-demand service (Lulu's Print API for books, Printful or similar for posters), and the service
+prints and ships it. You never print or mail anything. Physical goods are paid with a normal card
+checkout (e.g. Stripe), not Apple in-app purchase. This needs a small server function to place orders,
+which isn't built yet.
+
+**Later, AI designs:** a person describes a look ("Augusta green, old-fashioned, best round big"), and
+an AI fills in a design recipe (the same fields as in `templates.ts`). The poster maker draws it, so the
+rules above still hold. Needs an Anthropic API key kept in a Supabase Edge Function (never in the app)
+and a daily limit per person. Costs a small fraction of a cent per design with a small model.
 
 ## The website
 

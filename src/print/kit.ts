@@ -1,0 +1,174 @@
+import fontkit from '@pdf-lib/fontkit';
+import { Asset } from 'expo-asset';
+import {
+  clip, endPath, PDFDocument, PDFFont, PDFImage, PDFPage,
+  popGraphicsState, pushGraphicsState, rectangle, rgb,
+} from 'pdf-lib';
+import { bytes } from '@/lib/photos';
+import type { Template } from './templates';
+
+const FONT_FILES = {
+  serifBold: require('@expo-google-fonts/lora/700Bold/Lora_700Bold.ttf'),
+  serifItalic: require('@expo-google-fonts/lora/400Regular_Italic/Lora_400Regular_Italic.ttf'),
+  condensed: require('@expo-google-fonts/oswald/600SemiBold/Oswald_600SemiBold.ttf'),
+  body: require('@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf'),
+  bodyBold: require('@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf'),
+};
+
+export type Fonts = { title: PDFFont; italic: PDFFont; body: PDFFont; bold: PDFFont };
+
+async function fontBytes(mod: number) {
+  const a = Asset.fromModule(mod);
+  if (!a.localUri) await a.downloadAsync();
+  return bytes(a.localUri || a.uri);
+}
+
+export const IN = 72; // points per inch
+
+function hex(c: string) {
+  const n = parseInt(c.slice(1), 16);
+  return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+
+type TextOpts = {
+  font?: PDFFont; size?: number; color?: string; maxW?: number; align?: 'left' | 'center' | 'right';
+  lineGap?: number; maxLines?: number; upper?: boolean;
+};
+
+/** A thin layer over pdf-lib that measures from the top-left, like a page layout. */
+export class Pdf {
+  doc!: PDFDocument;
+  page!: PDFPage;
+  f!: Fonts;
+  W = 0;
+  H = 0;
+  constructor(public t: Template) {}
+
+  static async create(t: Template, w: number, h: number, title: string) {
+    const p = new Pdf(t);
+    p.doc = await PDFDocument.create();
+    p.doc.registerFontkit(fontkit);
+    p.doc.setTitle(title);
+    p.doc.setCreator('Golf Log');
+    const [sb, si, cd, b, bb] = await Promise.all([
+      fontBytes(FONT_FILES.serifBold), fontBytes(FONT_FILES.serifItalic), fontBytes(FONT_FILES.condensed),
+      fontBytes(FONT_FILES.body), fontBytes(FONT_FILES.bodyBold),
+    ]);
+    // Lora subsets cleanly; Source Sans and Oswald lose letters when subset, so they go in whole.
+    const embed = (x: ArrayBuffer, subset: boolean) => p.doc.embedFont(x, { subset });
+    p.f = {
+      title: await embed(t.titleFace === 'condensed' ? cd : sb, t.titleFace !== 'condensed'),
+      italic: await embed(si, true),
+      body: await embed(b, false),
+      bold: await embed(bb, false),
+    };
+    p.W = w; p.H = h;
+    return p;
+  }
+
+  newPage() {
+    this.page = this.doc.addPage([this.W, this.H]);
+    this.rect(0, 0, this.W, this.H, this.t.paper);
+    return this.page;
+  }
+
+  rect(x: number, y: number, w: number, h: number, fill?: string, stroke?: string, sw = 1) {
+    this.page.drawRectangle({
+      x, y: this.H - y - h, width: w, height: h,
+      color: fill ? hex(fill) : undefined, borderColor: stroke ? hex(stroke) : undefined, borderWidth: stroke ? sw : 0,
+    });
+  }
+
+  line(x1: number, y1: number, x2: number, y2: number, color: string, w = 1) {
+    this.page.drawLine({ start: { x: x1, y: this.H - y1 }, end: { x: x2, y: this.H - y2 }, thickness: w, color: hex(color) });
+  }
+
+  /** A little flag, for the poster's header. */
+  flag(x: number, y: number, s: number, pole: string, flag: string) {
+    this.rect(x, y, s * 0.06, s, pole);
+    const fx = x + s * 0.06;
+    // svg paths are drawn from a top-left origin at (x, y) with y going down
+    this.page.drawSvgPath(`M 0 0 L ${s * 0.55} ${s * 0.17} L 0 ${s * 0.34} Z`, { x: fx, y: this.H - y, color: hex(flag) });
+  }
+
+  frame() {
+    const t = this.t, m = 22;
+    if (t.border === 'double') {
+      this.rect(m, m, this.W - 2 * m, this.H - 2 * m, undefined, t.rule, 2.5);
+      this.rect(m + 7, m + 7, this.W - 2 * m - 14, this.H - 2 * m - 14, undefined, t.rule, 0.8);
+    } else if (t.border === 'single') {
+      this.rect(m, m, this.W - 2 * m, this.H - 2 * m, undefined, t.accent, 1.5);
+    }
+  }
+
+  width(s: string, font: PDFFont, size: number) {
+    return font.widthOfTextAtSize(s, size);
+  }
+
+  wrap(s: string, font: PDFFont, size: number, maxW: number) {
+    const out: string[] = [];
+    for (const para of s.replace(/\r/g, '').split('\n')) {
+      let line = '';
+      for (const word of para.split(/\s+/).filter(Boolean)) {
+        const next = line ? line + ' ' + word : word;
+        if (this.width(next, font, size) <= maxW || !line) line = next;
+        else { out.push(line); line = word; }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+
+  /** Draws text with its top at y; returns the height used. */
+  text(s: string, x: number, y: number, o: TextOpts = {}) {
+    const font = o.font ?? this.f.body, size = o.size ?? 11, color = hex(o.color ?? this.t.ink);
+    const str = clean(o.upper ? s.toUpperCase() : s);
+    let lines = o.maxW ? this.wrap(str, font, size, o.maxW) : [str];
+    if (o.maxLines && lines.length > o.maxLines) {
+      lines = lines.slice(0, o.maxLines);
+      let last = lines[o.maxLines - 1];
+      while (last && o.maxW && this.width(last + '…', font, size) > o.maxW) last = last.slice(0, -1);
+      lines[o.maxLines - 1] = last.trimEnd() + '…';
+    }
+    const lh = size * (1.22 + (o.lineGap ?? 0));
+    lines.forEach((ln, i) => {
+      const w = this.width(ln, font, size);
+      const dx = o.align === 'center' ? (o.maxW ? (o.maxW - w) / 2 : -w / 2) : o.align === 'right' ? (o.maxW ? o.maxW - w : -w) : 0;
+      this.page.drawText(ln, { x: x + dx, y: this.H - y - size * 0.92 - i * lh, size, font, color });
+    });
+    return lines.length * lh;
+  }
+
+  /** Height text will take, without drawing it. */
+  measure(s: string, maxW: number, o: TextOpts = {}) {
+    const font = o.font ?? this.f.body, size = o.size ?? 11;
+    let n = this.wrap(clean(o.upper ? s.toUpperCase() : s), font, size, maxW).length;
+    if (o.maxLines) n = Math.min(n, o.maxLines);
+    return n * size * (1.22 + (o.lineGap ?? 0));
+  }
+
+  /** Fit text on one line by shrinking it, never below minSize. */
+  fitSize(s: string, font: PDFFont, size: number, maxW: number, minSize = 8) {
+    let z = size;
+    while (z > minSize && this.width(clean(s), font, z) > maxW) z -= 0.5;
+    return z;
+  }
+
+  /** Places a photo filling the box, cropped to fit, with a thin frame. */
+  photo(img: PDFImage, x: number, y: number, w: number, h: number, frame?: string) {
+    const s = Math.max(w / img.width, h / img.height);
+    const iw = img.width * s, ih = img.height * s;
+    const by = this.H - y - h;
+    this.page.pushOperators(pushGraphicsState(), rectangle(x, by, w, h), clip(), endPath());
+    this.page.drawImage(img, { x: x + (w - iw) / 2, y: by + (h - ih) / 2, width: iw, height: ih });
+    this.page.pushOperators(popGraphicsState());
+    if (frame) this.rect(x, y, w, h, undefined, frame, 1);
+  }
+
+  save() { return this.doc.save(); }
+}
+
+/** Characters the fonts can't draw (emoji and the like) are dropped rather than breaking the PDF. */
+export function clean(s: string) {
+  return (s || '').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\t/g, ' ');
+}

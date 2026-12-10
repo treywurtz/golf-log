@@ -72,7 +72,10 @@ export default function MyLog() {
                 </View>
               ))}
             </View>
-            <Button kind="main" title="Log something" onPress={() => router.push('/new')} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button kind="main" title="Log something" onPress={() => router.push('/new')} style={{ flex: 1 }} />
+              {mine.length ? <Button title="Posters & books" onPress={() => router.push('/print')} style={{ flex: 1 }} /> : null}
+            </View>
             {mine.length ? (
               <>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>

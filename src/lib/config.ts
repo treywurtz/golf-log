@@ -14,3 +14,7 @@ export const AD_UNIT_IOS = '';
 // ---- Supporter purchase ----
 // The product ID you create in App Store Connect → your app → In-App Purchases (Non-Consumable).
 export const SUPPORTER_PRODUCT_ID = 'com.treygolflog.app.supporter';
+
+// Posters and books. Free PDFs while friends are testing. Flip PRINT_ORDERS on once
+// printed copies can be ordered (see README: "Posters and books").
+export const PRINT_ORDERS = false;

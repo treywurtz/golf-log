@@ -55,7 +55,7 @@ export async function pick(source: 'library' | 'camera', max: number) {
   return r.canceled ? [] : r.assets.slice(0, max);
 }
 
-async function bytes(uri: string): Promise<ArrayBuffer> {
+export async function bytes(uri: string): Promise<ArrayBuffer> {
   if (Platform.OS === 'web' || !uri.startsWith('file:')) return (await fetch(uri)).arrayBuffer();
   return new File(uri).arrayBuffer();
 }
