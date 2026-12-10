@@ -1,108 +1,54 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { bySeason, EntryRow } from '@/components/EntryRow';
-import { Button, Chip, Field, Rule, T } from '@/components/ui';
-import { avg } from '@/lib/format';
+import { TrackerPicker } from '@/components/TrackerPicker';
+import { T } from '@/components/ui';
+import { fmtDate } from '@/lib/format';
 import { LABELS } from '@/lib/labels';
 import { useStore } from '@/lib/store';
-import { useColors } from '@/lib/theme';
-import type { Kind } from '@/lib/types';
+import { fonts, useColors } from '@/lib/theme';
+import { entryName } from '@/lib/types';
 
-type Filter = 'all' | Kind;
-
-export default function MyLog() {
+/** The opening screen: "What are you tracking today?", with My Log one tap away. */
+export default function Home() {
   const c = useColors();
-  const { mine, syncText, refreshMine } = useStore();
-  const [filter, setFilter] = useState<Filter>('all');
-  const [q, setQ] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
-
-  const year = String(new Date().getFullYear());
-  const golf = mine.filter((r) => r.kind === 'golf');
-  const life = mine.filter((r) => r.kind === 'life');
-  const scores = golf.map((r) => r.total).filter((x): x is number => !!x);
-  const stats = filter === 'life'
-    ? [
-      { n: String(life.length), l: 'life events' },
-      { n: String(life.filter((r) => r.date.startsWith(year)).length), l: `in ${year}` },
-    ]
-    : [
-      { n: String(golf.length), l: 'rounds' },
-      { n: String(golf.filter((r) => r.date.startsWith(year)).length), l: `in ${year}` },
-      { n: avg(scores), l: 'average' },
-      { n: scores.length ? String(Math.min(...scores)) : '–', l: 'best' },
-    ];
-
-  const sections = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    const rows = mine.filter((r) => (filter === 'all' || r.kind === filter)
-      && (!s || [r.course, r.title, r.place, r.city, r.state, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)));
-    return bySeason(rows);
-  }, [mine, q, filter]);
-
-  const refresh = async () => { setRefreshing(true); await refreshMine(); setRefreshing(false); };
-  const open = (id: string, kind: Kind) => router.push({ pathname: kind === 'life' ? '/event' : '/round', params: { id } });
+  const { mine, profile, syncText } = useStore();
+  const latest = [...mine].sort((a, b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''))[0];
+  const first = (profile?.name || '').split(' ')[0];
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
-      <SectionList
-        sections={sections}
-        keyExtractor={(r) => r.id}
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ padding: 16, paddingBottom: 40, maxWidth: 760, width: '100%', alignSelf: 'center' }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.soft} />}
-        keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <View style={{ gap: 14, marginBottom: 6 }}>
-            <View>
-              <T kind="title">{LABELS.myTab}</T>
-              {syncText ? <T kind="soft" style={{ marginTop: 4 }}>{syncText}</T> : null}
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {stats.map((s) => (
-                <View key={s.l} style={{ flex: 1, backgroundColor: c.page, borderColor: c.rule, borderWidth: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 10 }}>
-                  <T kind="h2" style={{ fontSize: 24, lineHeight: 28 }} numberOfLines={1}>{s.n}</T>
-                  <T kind="soft" style={{ fontSize: 13 }} numberOfLines={1}>{s.l}</T>
-                </View>
-              ))}
-            </View>
-            <Button kind="main" title="Log something" onPress={() => router.push('/new')} />
-            {mine.length ? (
-              <>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                  <Chip label="Everything" selected={filter === 'all'} onPress={() => setFilter('all')} />
-                  <Chip label={LABELS.golfPlural} selected={filter === 'golf'} onPress={() => setFilter('golf')} />
-                  <Chip label={LABELS.lifePlural} selected={filter === 'life'} onPress={() => setFilter('life')} />
-                </ScrollView>
-                <Field value={q} onChangeText={setQ} placeholder="Search courses, events, people, notes" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search my log" />
-              </>
-            ) : null}
-          </View>
-        }
-        renderSectionHeader={({ section }) => (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: c.ink }}>
-            <T kind="h2">{section.title}</T>
-            <T kind="soft">
-              {section.data.length} entr{section.data.length === 1 ? 'y' : 'ies'}
-              {section.scores.length ? ` · golf avg ${avg(section.scores)} · best ${section.best}` : ''}
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 28, gap: 22, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+        <View>
+          {first ? <T kind="soft" style={{ fontSize: 17 }}>Hi, {first}</T> : null}
+          <T kind="title" style={{ marginTop: 2 }}>{LABELS.newEntryTitle}</T>
+          {syncText ? <T kind="soft" style={{ marginTop: 6 }}>{syncText}</T> : null}
+        </View>
+
+        <TrackerPicker />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={LABELS.myTab}
+          onPress={() => router.navigate('/mylog')}
+          style={({ pressed }) => ({
+            flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 14,
+            backgroundColor: c.green, opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Ionicons name="book-outline" size={28} color={c.onGreen} />
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: fonts.title, fontSize: 22, lineHeight: 27, color: c.onGreen }}>{LABELS.myTab}</T>
+            <T style={{ color: c.onGreen, fontSize: 15, opacity: 0.9 }} numberOfLines={1}>
+              {latest
+                ? `${mine.length} entr${mine.length === 1 ? 'y' : 'ies'} · last: ${entryName(latest)}, ${fmtDate(latest.date)}`
+                : 'Everything you log shows up here'}
             </T>
           </View>
-        )}
-        renderItem={({ item, section }) => (
-          <EntryRow e={item} best={item.kind === 'golf' && !!item.total && item.total === section.best} onPress={() => open(item.id, item.kind)} />
-        )}
-        ItemSeparatorComponent={Rule}
-        ListEmptyComponent={
-          <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 16 }}>
-            <T kind="h2">{q ? `Nothing matches “${q}”` : mine.length ? 'Nothing here yet' : 'Nothing logged yet'}</T>
-            <T kind="soft" style={{ textAlign: 'center', marginTop: 6 }}>
-              {q ? 'Try a course, an event, a name or a word from a note.' : 'Tap “Log something” after your next round or a day worth remembering.'}
-            </T>
-          </View>
-        }
-      />
+          <Ionicons name="chevron-forward" size={22} color={c.onGreen} />
+        </Pressable>
+      </ScrollView>
     </SafeAreaView>
   );
 }

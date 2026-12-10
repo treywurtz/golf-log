@@ -22,7 +22,11 @@ export default function TabLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: LABELS.myTab, tabBarIcon: ({ color, size }) => <Ionicons name="flag-outline" size={size} color={String(color)} /> }}
+        options={{ title: LABELS.homeTab, tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" size={size} color={String(color)} /> }}
+      />
+      <Tabs.Screen
+        name="mylog"
+        options={{ title: LABELS.myTab, tabBarIcon: ({ color, size }) => <Ionicons name="book-outline" size={size} color={String(color)} /> }}
       />
       <Tabs.Screen
         name="feed"

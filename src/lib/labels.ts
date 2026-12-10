@@ -2,6 +2,7 @@
 // so renaming ("My Log" is a placeholder) is a one-line change.
 export const LABELS = {
   appName: 'Golf Log',
+  homeTab: 'Track',
   myTab: 'My Log',
   feedTab: 'Friends’ Feed',
   friendsTab: 'Friends',
