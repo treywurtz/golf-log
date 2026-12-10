@@ -1,5 +1,6 @@
 import { fmt1, golfSummary, longDate, pick, plural, shortDate, yearSpan, type PrintInput, type PrintOptions } from './data';
 import { IN, Pdf } from './kit';
+import { drawCourseMap, onUsMap } from './map';
 import type { Template } from './templates';
 
 export const POSTER_SIZES = {
@@ -130,12 +131,13 @@ export async function makePoster(t: Template, o: PrintOptions, input: PrintInput
     }
   }
 
-  // 3. Everyone you played with (alphabetical, no counts), then highlights
+  // 3. Everyone you played with (alphabetical, no counts), a map of the courses, then highlights
   {
+    const pins = o.map === false ? [] : g.courses.filter(onUsMap).map((c) => ({ lat: c.lat as number, lon: c.lon as number, name: c.name, rounds: c.rounds }));
     let y = section('Played with', x3, top, w3);
     if (g.playedWith.length) {
       const txt = g.playedWith.join('  ·  ');
-      const room = (bottom - y) * 0.55;
+      const room = (bottom - y) * (pins.length ? 0.28 : 0.55);
       let fs = u(21);
       while (fs > u(12) && p.measure(txt, w3, { size: fs, lineGap: 0.25 }) > room) fs -= u(0.5);
       y += p.text(txt, x3, y, { size: fs, maxW: w3, lineGap: 0.25, maxLines: Math.max(1, Math.floor(room / (fs * 1.47))) });
@@ -143,12 +145,22 @@ export async function makePoster(t: Template, o: PrintOptions, input: PrintInput
       y += p.text('Mostly on your own.', x3, y, { font: p.f.italic, size: u(19), color: t.soft });
     }
 
-    y = section('Highlights', x3, y + u(40), w3);
+    if (pins.length) {
+      y = section('Where you’ve played', x3, y + u(40), w3);
+      // Leave room for at least a couple of highlights under the map.
+      const mh = Math.max(u(160), Math.min(w3 * 0.72, bottom - y - u(250)));
+      drawCourseMap(p, pins, x3, y, w3, mh, s);
+      y += mh;
+    }
+
     const lines: [string, string][] = [];
     if (g.first) lines.push(['First round in here', `${longDate(g.first.date)}${g.first.course ? `, ${g.first.course}` : ''}`]);
     if (g.last && g.last !== g.first) lines.push(['Latest round', `${longDate(g.last.date)}${g.last.course ? `, ${g.last.course}` : ''}`]);
     if (g.courses[0] && g.courses[0].rounds > 1) lines.push(['Most played course', `${g.courses[0].name}, ${plural(g.courses[0].rounds, 'round')}`]);
     if (g.busiest && g.years.length > 1) lines.push(['Busiest season', `${g.busiest.year}, ${plural(g.busiest.rounds, 'round')}`]);
+    const firstH = lines.length ? u(26) + p.measure(lines[0][1], w3, { size: u(18) }) : 0;
+    if (lines.length && y + u(40) + u(62) + firstH <= bottom) y = section('Highlights', x3, y + u(40), w3);
+    else lines.length = 0; // no room: leave the heading out too
     for (const [k, v] of lines) {
       const h = u(26) + p.measure(v, w3, { size: u(18) });
       if (y + h > bottom) break;

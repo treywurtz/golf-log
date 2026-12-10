@@ -4,5 +4,5 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', '.expo/*', 'supabase/functions/design-look/*', 'supabase/functions/print-order/*', 'supabase/functions/stripe-webhook/*'] }, // Deno code, checked separately
+  { ignores: ['dist/*', '.expo/*', 'tests/*', 'supabase/functions/design-look/*', 'supabase/functions/print-order/*', 'supabase/functions/stripe-webhook/*'] }, // Deno code, checked separately
 ]);

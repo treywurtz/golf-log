@@ -171,6 +171,25 @@ export class Pdf {
     if (frame) this.rect(x, y, w, h, undefined, frame, 1);
   }
 
+  /** Draws inside a box only; anything outside it is cut off. */
+  clip(x: number, y: number, w: number, h: number, draw: () => void) {
+    this.page.pushOperators(pushGraphicsState(), rectangle(x + this.b, this.Y(y) - h, w, h), clip(), endPath());
+    draw();
+    this.page.pushOperators(popGraphicsState());
+  }
+
+  /** An SVG path whose coordinates start at (x, y) and run down and right, like the layout. */
+  svgPath(d: string, x: number, y: number, o: { fill?: string; stroke?: string; width?: number }) {
+    this.page.drawSvgPath(d, {
+      x: x + this.b, y: this.Y(y),
+      color: o.fill ? hex(o.fill) : undefined, borderColor: o.stroke ? hex(o.stroke) : undefined, borderWidth: o.stroke ? (o.width ?? 1) : 0,
+    });
+  }
+
+  dot(cx: number, cy: number, r: number, fill: string, ring?: string, ringW = 1) {
+    this.page.drawCircle({ x: cx + this.b, y: this.Y(cy), size: r, color: hex(fill), borderColor: ring ? hex(ring) : undefined, borderWidth: ring ? ringW : 0 });
+  }
+
   save() { return this.doc.save(); }
 }
 

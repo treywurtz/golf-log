@@ -14,6 +14,8 @@ export type PrintOptions = {
   people?: string[];
   /** Extra paper past the edge for a print shop, in millimetres (posters only). 0 for a normal PDF. */
   bleedMm?: number;
+  /** Poster: a map of the courses that have a map position. */
+  map?: boolean;
 };
 
 /** Fetches the bytes of one photo (full size or thumbnail); null if it can't be had. */
@@ -41,7 +43,7 @@ export const isFull = (r: Entry) => r.total != null && !((r.front != null) !== (
 
 const key = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
-export type CourseLine = { name: string; where: string; rounds: number; best: number | null; first: string };
+export type CourseLine = { name: string; where: string; rounds: number; best: number | null; first: string; lat: number | null; lon: number | null };
 
 export function golfSummary(rounds: Entry[]) {
   const full = rounds.filter(isFull);
@@ -52,7 +54,8 @@ export function golfSummary(rounds: Entry[]) {
     const name = (r.course || '').trim();
     if (!name) continue;
     const k = key(name);
-    const c = courses.get(k) || { name, where: '', rounds: 0, best: null, first: r.date };
+    const c = courses.get(k) || { name, where: '', rounds: 0, best: null, first: r.date, lat: null, lon: null };
+    if (c.lat == null && r.lat != null && r.lon != null) { c.lat = r.lat; c.lon = r.lon; }
     c.rounds += 1;
     c.where = [r.city, r.state].filter(Boolean).join(', ') || c.where;
     if (isFull(r) && (c.best == null || (r.total as number) < c.best)) c.best = r.total;

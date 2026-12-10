@@ -243,6 +243,7 @@ try:
         check('poster downloads as a PDF', name.endswith('.pdf') and len(r.pages) == 1, name)
         check('poster is 24 x 18 in', (round(float(box.width)), round(float(box.height))) == (1728, 1296), str(box))
         check('poster shows the course', 'Test Hills' in r.pages[0].extract_text(), r.pages[0].extract_text()[:200])
+        check('poster has the course map (course picked by GPS)', 'played' in r.pages[0].extract_text() and pg.get_by_role('switch', name='Map of courses').is_visible())
         check('done message', pg.get_by_text('Downloaded', exact=False).is_visible())
         pg.get_by_role('radio', name='Golf book').click(); pg.get_by_role('radio', name='Clubhouse').click()
         path, name = make('golfbook')

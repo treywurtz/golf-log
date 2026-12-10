@@ -73,7 +73,9 @@ My Log → **Posters & books** makes a print-ready PDF from your own log:
 
 - **Golf poster**: 24 × 18 in or 16 × 12 in (both standard frame sizes). Stat tiles, every course with
   rounds and best score, year by year, best rounds, everyone you played with (alphabetical, **no counts
-  next to names**, on purpose), highlights.
+  next to names**, on purpose), a **map of the courses** (US states; zooms to your area, or shows the whole
+  country if you've played far apart; bigger dot = more rounds there; only courses picked from the nearby
+  list have a position), and highlights. `src/print/map.ts`, using d3-geo and the us-atlas outlines.
 - **Golf book**: 8.5 × 11 in. Cover, "At a glance", a chapter per season with every round, notes and up to
   3 photos per round, and a "Played with" page at the end.
 - **Yearbook**: 8.5 × 11 in. A chapter per year: life events photo-first (date, title, where, who, note),
@@ -256,7 +258,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: a 86-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: an 87-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.

@@ -50,6 +50,7 @@ export default function Print() {
   const [golfInYearbook, setGolfInYearbook] = useState(true);
   const [posterSize, setPosterSize] = useState<PrintOptions['posterSize']>('large');
   const [people, setPeople] = useState<string[]>([]);
+  const [showMap, setShowMap] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -123,6 +124,7 @@ export default function Print() {
   const nLife = inRange.filter((e) => e.kind === 'life').length;
   const nPhotos = inRange.filter((e) => (product === 'yearbook' ? e.kind === 'life' : e.kind === 'golf'))
     .reduce((a, e) => a + Math.min(3, photosOf(e.id).length), 0);
+  const hasPins = inRange.some((e) => e.kind === 'golf' && e.lat != null && e.lon != null);
   const empty = product === 'yearbook' ? !nLife && !(golfInYearbook && nGolf) : !nGolf;
   const what = product === 'yearbook'
     ? [nLife ? `${nLife} life event${nLife === 1 ? '' : 's'}` : '', golfInYearbook && nGolf ? `${nGolf} round${nGolf === 1 ? '' : 's'} of golf` : ''].filter(Boolean).join(' and ')
@@ -134,7 +136,7 @@ export default function Print() {
     try {
       const o: PrintOptions = {
         title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
-        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people,
+        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap,
       };
       const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
       const name = fileName(o.title);
@@ -155,7 +157,7 @@ export default function Print() {
     try {
       const o: PrintOptions = {
         title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
-        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people, bleedMm: Number(sale.bleed_mm) || 0,
+        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap, bleedMm: Number(sale.bleed_mm) || 0,
       };
       const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource });
       setOrderBusy('Opening the payment page…');
@@ -313,6 +315,7 @@ export default function Print() {
         ) : null}
 
         <View style={{ gap: 14 }}>
+          {product === 'poster' && hasPins ? toggle('Map of courses', 'A map with a dot for each course picked from the nearby list.', showMap, setShowMap) : null}
           {product !== 'poster' ? toggle('Photos', nPhotos ? `Up to 3 per ${product === 'yearbook' ? 'event' : 'round'} (${nPhotos} in all).` : 'None in these years yet.', photos, setPhotos) : null}
           {product !== 'poster' ? toggle('Notes', 'Print what you wrote about each one.', notes, setNotes) : null}
           {product === 'yearbook' ? toggle('Golf in each year', 'A short box with that year’s rounds, best score and courses.', golfInYearbook, setGolfInYearbook) : null}

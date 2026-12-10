@@ -68,6 +68,7 @@ No one-way follow like Instagram. Trey was explicit about this.
 - PDFs are free. Once the app is public, people can pay for printed copies (built; see below).
   - Paid by card on Stripe, not Apple in-app purchase, since these are physical goods.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
+- **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 
 **Built the night of December 9 (Trey asked for every held-off idea except other sports). All switched OFF:**
 - **AI-designed looks.** The person describes a style; Claude Haiku fills in a recipe of colours and type (about $0.0005 a design); the app draws it.
@@ -90,7 +91,7 @@ No one-way follow like Instagram. Trey was explicit about this.
   - `APP_STORE.md` has the store listing text and the privacy answers.
 - **Checks passed December 9:**
   - Type check and lint are clean.
-  - An 86-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, and account deletion.
+  - An 87-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, and account deletion.
   - Unit tests pass for the AI designer (18), ordering and payments (33) and reminders (13), using stand-ins for the AI, Stripe and Gelato.
   - The database rules for all 5 scripts were tested on a local copy of the database.
   - All of these tests are in `tests/` in the zip.

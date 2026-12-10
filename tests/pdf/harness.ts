@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { makePrint, TEMPLATES, type PrintOptions, type Product, type TemplateId } from '@/print';
-import { normalizeRecipe } from '../../golf-log-native/supabase/functions/_shared/recipe';
+import { normalizeRecipe } from '/home/claude/golf-log-native/supabase/functions/_shared/recipe';
 import type { Entry, Photo } from '@/lib/types';
 
 const IMG = '/home/claude/test/';
@@ -9,6 +9,10 @@ let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pickOne = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
 
+const POS: Record<string, [number, number]> = {
+  'Cherry Hills Village': [39.64, -104.96], Denver: [39.70, -104.95], Littleton: [39.58, -105.04], Golden: [39.74, -105.21], Brighton: [39.97, -104.80],
+  Aurora: [39.68, -104.80], Pinehurst: [35.19, -79.47], Bandon: [43.19, -124.39], 'Colorado Springs': [38.79, -104.85], Lafayette: [39.99, -105.10],
+};
 const courses = [
   ['Cherry Hills Country Club', 'Cherry Hills Village', 'CO'], ['Wellshire Golf Course', 'Denver', 'CO'], ['City Park Golf Course', 'Denver', 'CO'],
   ['Arrowhead Golf Club', 'Littleton', 'CO'], ['Fossil Trace Golf Club', 'Golden', 'CO'], ['Riverdale Dunes', 'Brighton', 'CO'],
@@ -21,7 +25,7 @@ const notesG = ['Birdie on 7. Lost two balls in the creek on 12.', 'Windy all da
 const entries: Entry[] = [];
 const photos: Photo[] = [];
 let id = 0;
-const base = { lat: null, lon: null, title: null, place: null, private: false } as const;
+const base = { title: null, place: null, private: false } as const;
 for (const year of [2024, 2025, 2026]) {
   const n = year === 2024 ? 11 : year === 2025 ? 19 : 15;
   for (let i = 0; i < n; i++) {
@@ -31,7 +35,7 @@ for (const year of [2024, 2025, 2026]) {
     const nine = rnd() < 0.08;
     const e: Entry = {
       ...base, id: String(++id), kind: 'golf', date: `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-      course: c[0], city: c[1], state: c[2], front, back: nine ? null : back, total: nine ? front : front + back,
+      course: c[0], city: c[1], state: c[2], lat: (POS[c[1]] || [null])[0] as any, lon: (POS[c[1]] || [null, null])[1] as any, front, back: nine ? null : back, total: nine ? front : front + back,
       played_with: [...new Set([pickOne(people), ...(rnd() < 0.5 ? [pickOne(people)] : [])])], note: pickOne(notesG), private: rnd() < 0.1,
     };
     entries.push(e);
@@ -54,7 +58,7 @@ const life: [string, string, string, string[], string, number][] = [
   ['2026-10-01', 'Bought a car', '', [], '', 0],
 ];
 for (const [date, title, place, pw, note, np] of life) {
-  const e: Entry = { ...base, id: String(++id), kind: 'life', date, course: null, city: null, state: null, front: null, back: null, total: null, title, place, played_with: pw, note, private: date === '2025-09-13' };
+  const e: Entry = { ...base, lat: null, lon: null, id: String(++id), kind: 'life', date, course: null, city: null, state: null, front: null, back: null, total: null, title, place, played_with: pw, note, private: date === '2025-09-13' };
   entries.push(e);
   for (let k = 0; k < np && imgs.length; k++) photos.push({ id: 'p' + id + k, entry_id: e.id, path: imgs[(id + k) % imgs.length], thumb_path: '', width: null, height: null, position: k, local: null });
 }
@@ -85,6 +89,7 @@ const input = {
     fs.writeFileSync(`out/ai-${pr}.pdf`, await makePrint(pr, ai, { title: pr === 'poster' ? 'Trey’s Golf Log' : 'Trey’s Yearbook', subtitle: 'Every round since 2024', from: 2024, to: 2026, photos: true, notes: true, includePrivate: true, golfInYearbook: true, posterSize: 'large' }, input));
   }
   console.log('ai looks ok');
+  fs.writeFileSync('out/poster-colorado.pdf', await makePrint('poster', TEMPLATES.vintage, { title: 'Rounds with Dad', subtitle: '', from: 2024, to: 2026, photos: true, notes: true, includePrivate: true, golfInYearbook: true, posterSize: 'large', people: ['Dad'] }, { ...input, entries: input.entries.filter((e) => e.state !== 'NC' && e.state !== 'OR') }));
   fs.writeFileSync('out/poster-bleed.pdf', await makePrint('poster', TEMPLATES.clubhouse, { title: 'Trey’s Golf Log', subtitle: '', from: 2024, to: 2026, photos: true, notes: true, includePrivate: true, golfInYearbook: true, posterSize: 'large', bleedMm: 4 }, input));
   fs.writeFileSync('out/book-after-bleed-change.pdf', await makePrint('yearbook', TEMPLATES.vintage, { title: 'Trey’s Yearbook', subtitle: '', from: 2024, to: 2026, photos: true, notes: true, includePrivate: true, golfInYearbook: true, posterSize: 'large' }, input));
   // edge cases
