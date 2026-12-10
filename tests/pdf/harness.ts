@@ -71,7 +71,7 @@ const input = {
 (async () => {
   const which = process.argv.slice(2);
   for (const product of ['poster', 'golfbook', 'yearbook'] as Product[]) {
-    for (const template of ['vintage', 'clubhouse', 'modern'] as TemplateId[]) {
+    for (const template of (process.env.LOOKS ? process.env.LOOKS.split(',') : ['vintage', 'clubhouse', 'modern']) as TemplateId[]) {
       const tag = `${product}-${template}`;
       if (which.length && !which.some((w) => tag.includes(w))) continue;
       const o: PrintOptions = {

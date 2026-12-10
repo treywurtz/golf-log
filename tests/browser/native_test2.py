@@ -231,6 +231,7 @@ try:
         btn('Posters & books').click()
         expect(pg.get_by_text('What are you making?')).to_be_visible(timeout=8000)
         check('Posters & books opens from My Log', True)
+        check('nine built-in looks to pick from', all(pg.get_by_role('radio', name=n).count() for n in ['Vintage', 'Clubhouse', 'Modern', 'Links Navy', 'Black & Gold', 'Old Scorecard', 'Spring Green', 'Seaside', 'Desert']))
         shot('12-print')
         def make(label):
             with pg.expect_download(timeout=60000) as dl:

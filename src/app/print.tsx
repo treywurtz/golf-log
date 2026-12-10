@@ -220,12 +220,12 @@ export default function Print() {
 
         <View style={{ gap: 10 }}>
           <T kind="bold">Pick a look</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {allLooks.map((t) => {
               const on = template === t.id;
               const face = t.titleFace === 'condensed' ? fonts.bodyBold : t.titleFace === 'display' ? fonts.titleMed : fonts.title;
               return (
-                <Pressable key={t.id} onPress={() => { setTemplate(t.id); setDone(''); }} style={{ width: 112 }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t.name}>
+                <Pressable key={t.id} onPress={() => { setTemplate(t.id); setDone(''); }} style={{ width: '31%' }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t.name}>
                   <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.green : c.rule, padding: 4, gap: 6 }}>
                     <View style={{ aspectRatio: product === 'poster' ? 4 / 3 : 8.5 / 11, backgroundColor: t.paper, borderRadius: 6, padding: 8, justifyContent: 'center', alignItems: 'center', gap: 5, borderWidth: t.border === 'none' ? 0 : 1, borderColor: t.rule }}>
                       <T style={{ color: t.ink, fontFamily: face, fontSize: 13, textAlign: 'center' }} numberOfLines={2}>
@@ -242,14 +242,14 @@ export default function Print() {
               );
             })}
             {aiDesigns ? (
-              <Pressable onPress={() => { setDescribing(true); setDesignMsg(''); }} style={{ width: 112 }} accessibilityRole="button" accessibilityLabel="Describe your own look">
+              <Pressable onPress={() => { setDescribing(true); setDesignMsg(''); }} style={{ width: '31%' }} accessibilityRole="button" accessibilityLabel="Describe your own look">
                 <View style={{ borderRadius: 10, borderWidth: 2, borderStyle: 'dashed', borderColor: c.green, padding: 4, gap: 6, flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 120 }}>
                   <T kind="title" style={{ fontSize: 28, color: c.green }}>+</T>
                   <T kind="bold" style={{ textAlign: 'center', fontSize: 13 }}>Describe your own</T>
                 </View>
               </Pressable>
             ) : null}
-          </ScrollView>
+          </View>
           <T kind="soft">{look.blurb || (isCustom ? 'Your own look.' : '')}</T>
           {isCustom ? <Button kind="link" title="Delete this look" onPress={removeLook} style={{ alignSelf: 'flex-start' }} /> : null}
           {describing ? (

@@ -80,7 +80,9 @@ My Log → **Posters & books** makes a print-ready PDF from your own log:
   3 photos per round, and a "Played with" page at the end.
 - **Yearbook**: 8.5 × 11 in. A chapter per year: life events photo-first (date, title, where, who, note),
   events without photos as short entries, and a "Golf in 2026" box for that year's rounds.
-- Three looks for each: **Vintage** (tan and brown, like grandpa's), **Clubhouse** (green and gold), **Modern**.
+- Nine looks for each: **Vintage** (tan and brown, like grandpa's), **Clubhouse** (green and gold), **Modern**,
+  **Links Navy**, **Black & Gold** (dark; uses a lot of ink on a home printer), **Old Scorecard**,
+  **Spring Green** (best round in big type), **Seaside**, **Desert** (total rounds in big type).
 - Options: title, a line under it, which years, photos, notes, private entries in or out.
 
 The PDF is built inside the app (`src/print/`, using pdf-lib), so it comes out at the exact size on the
@@ -258,7 +260,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: an 87-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: an 88-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.

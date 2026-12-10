@@ -62,7 +62,8 @@ No one-way follow like Instagram. Trey was explicit about this.
   - Golf poster: 24×18 or 16×12 inches.
   - Golf book: letter size, a chapter per season with every round and photos.
   - Yearbook: life events year by year, photo-first, with a box for that year's golf.
-- Three looks: Vintage (tan and brown), Clubhouse (green and gold), Modern.
+- Nine looks: Vintage (tan and brown), Clubhouse (green and gold), Modern, Links Navy, Black & Gold, Old Scorecard, Spring Green, Seaside, Desert.
+- **The AI designer stays off (Trey's call, Dec 10)**, so it costs nothing. More built-in looks replace it for now.
 - **Rule from the grandpa gift: never show how many rounds someone played with each person.**
   Lists of names are alphabetical with no counts. Counts per course are fine.
 - PDFs are free. Once the app is public, people can pay for printed copies (built; see below).
@@ -91,7 +92,7 @@ No one-way follow like Instagram. Trey was explicit about this.
   - `APP_STORE.md` has the store listing text and the privacy answers.
 - **Checks passed December 9:**
   - Type check and lint are clean.
-  - An 87-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, and account deletion.
+  - An 88-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, and account deletion.
   - Unit tests pass for the AI designer (18), ordering and payments (33) and reminders (13), using stand-ins for the AI, Stripe and Gelato.
   - The database rules for all 5 scripts were tested on a local copy of the database.
   - All of these tests are in `tests/` in the zip.
