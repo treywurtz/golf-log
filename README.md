@@ -17,7 +17,7 @@ Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 | Log / edit a round (GPS courses, scores, photos) | `src/app/round.tsx` |
 | Log / edit a life event (photos) | `src/app/event.tsx` |
 | Full-screen photos | `src/app/photo.tsx` |
-| Posters & books (from My Log) | `src/app/print.tsx` |
+| Posters & books, AI looks, ordering prints (from My Log) | `src/app/print.tsx` |
 
 **Renaming things:** every name the app shows for itself and its tabs
 ("My Log" is a placeholder) is in `src/lib/labels.ts`. The home-screen name
@@ -30,7 +30,7 @@ Supabase address and key: `src/lib/config.ts`.
 
 ## Database
 
-Run these in Supabase → SQL Editor, in order, once each (both are safe to run again):
+Run these in Supabase → SQL Editor, in order, once each (all are safe to run again):
 
 1. `supabase/1-setup.sql` — accounts, friend codes, friends, privacy rules (already run on the live project)
 2. `supabase/2-life-events-and-photos.sql` — turns rounds into entries (golf or life event),
@@ -38,6 +38,12 @@ Run these in Supabase → SQL Editor, in order, once each (both are safe to run 
 3. `supabase/3-ads-and-supporters.sql` — the app-wide ads switch (starts **off**), app owners,
    and the Supporter flag. After running it, run the last line in it with your email to make
    yourself the owner. The **Owner settings → Show ads** switch then appears in your Friends tab.
+4. `supabase/4-ai-designs.sql` — saved looks, the 10-a-day limit, and the **AI designs** switch (starts **off**).
+5. `supabase/5-print-orders.sql` — products and prices, orders, the private `prints` bucket, and the
+   **Order prints** switch (starts **off**).
+
+Every switch is in the app under Friends → **Owner settings**, which only owners see. Nothing new is
+on until you turn it on, and nothing in 4 or 5 does anything until its keys are set up (below).
 
 ## Ads and the Supporter purchase (ready, switched off)
 
@@ -80,21 +86,84 @@ website and the iPhone alike. Browsers' own "Print → Save as PDF" can't be tru
 iPhone Safari, which is why it doesn't use that. The website downloads the file; the app opens the share
 sheet (Save to Files, Print, AirDrop…).
 
-Files: `templates.ts` (colours and fonts of each look; add a look here), `poster.ts`, `books.ts`,
-`kit.ts` (drawing helpers), `data.ts` (totals, dates), `deliver.ts` / `deliver.web.ts` (save or share).
+Files: `templates.ts` (the built-in looks; add a look here), `poster.ts`, `books.ts`,
+`kit.ts` (drawing helpers), `data.ts` (totals, dates, which entries go in), `looks.ts` (AI looks),
+`orders.ts` (ordering prints), `deliver.ts` / `deliver.web.ts` (save or share).
 `metro.config.js` exists only to make pdf-lib bundle correctly; don't delete it.
 
-**Later, charging for printed copies:** `PRINT_ORDERS` in `src/lib/config.ts` is the switch (off).
-The plan: the person pays for the printed copy, the app sends the same PDF and their address to a
-print-on-demand service (Lulu's Print API for books, Printful or similar for posters), and the service
-prints and ships it. You never print or mail anything. Physical goods are paid with a normal card
-checkout (e.g. Stripe), not Apple in-app purchase. This needs a small server function to place orders,
-which isn't built yet.
+**Themed:** "Who's in it" picks people, so you can make *Rounds with Grandpa* or a yearbook of
+*Times with Ana*. The title changes to match until you type your own.
 
-**Later, AI designs:** a person describes a look ("Augusta green, old-fashioned, best round big"), and
-an AI fills in a design recipe (the same fields as in `templates.ts`). The poster maker draws it, so the
-rules above still hold. Needs an Anthropic API key kept in a Supabase Edge Function (never in the app)
-and a daily limit per person. Costs a small fraction of a cent per design with a small model.
+## AI-designed looks (built, switched off)
+
+In Posters & books, "Describe your own" lets someone type a style ("Augusta in April, best round big").
+Claude (the small, cheap model) turns it into a **recipe**: colours, title font, border, capitals, and
+which poster number to feature. The app draws the poster from the recipe, so layout rules (like no
+per-person counts) always hold. Only the description is sent, never rounds, names or photos.
+Looks are saved to the person's account (up to 20).
+
+- Recipe and its safety checks (fixes unreadable colours): `supabase/functions/_shared/recipe.ts`
+- The server function: `supabase/functions/design-look/` (the API key lives here, never in the app)
+- Limit: 10 designs per person per day, set in `4-ai-designs.sql`. A failed AI call doesn't count.
+- Cost: about $0.0005 per design with Claude Haiku 5.5.
+
+**To turn it on:**
+1. Run `supabase/4-ai-designs.sql`.
+2. Make an account at console.anthropic.com (personal email), add a few dollars of credit, create an API key.
+3. Install the Supabase CLI, then from this folder: `supabase login`, `supabase link --project-ref <your project ref>`,
+   `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...`, `supabase functions deploy design-look`.
+4. In the app: Friends → Owner settings → **AI designs** on.
+
+## Ordering printed posters (built, switched off)
+
+When it's on, Posters & books shows **Order a printed poster** with your price. The person enters a US
+address and pays on Stripe's page. Stripe tells the `stripe-webhook` function, which sends the PDF
+(made with 4 mm of extra edge for trimming, "bleed") and the address to **Gelato**, which prints and
+ships it. You never touch the poster. Paid orders that fail show up for you in Owner settings
+("1 paid order needs you") with the reason; fix it in Gelato or refund it in Stripe.
+
+Physical goods are paid through Stripe, not Apple in-app purchase. That's what Apple requires for
+physical goods, and Apple takes no cut.
+
+Money: the person pays your price (default $45 for 24 × 18, $32 for 16 × 12, shipping included; change
+`price_cents` in the `print_products` table). Gelato charges you its cost. Stripe keeps its fee (about 3% plus 30¢).
+Check Gelato's price for each product before setting yours.
+
+- Checks and the Stripe/Gelato calls: `supabase/functions/_shared/printing.ts`
+- Starting an order: `supabase/functions/print-order/`; after payment: `supabase/functions/stripe-webhook/`
+- The page people land on after paying: `public/order-done.html`
+- Security: prices only come from the database; the Stripe message's signature is checked; each payment
+  is printed once even if Stripe sends it twice; a payment for the wrong amount is flagged, not printed.
+
+**To turn it on:**
+1. Run `supabase/5-print-orders.sql`.
+2. **Gelato** (gelato.com, personal email): make an account, add a payment card, create an API key
+   (Developer → API keys). In the product catalog, find the poster products (e.g. 18×24 in and 12×16 in,
+   matte paper) and copy each **Product UID**.
+3. In Supabase → Table Editor → `print_products`: paste each `gelato_uid`, set `price_cents`, set `active` to true.
+4. **Stripe** (stripe.com): make an account. Developers → API keys → copy the secret key.
+   Developers → Webhooks → add endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`
+   with events `checkout.session.completed` and `checkout.session.expired`; copy its signing secret.
+5. Secrets and deploy:
+   ```
+   supabase secrets set STRIPE_SECRET_KEY=sk_... STRIPE_WEBHOOK_SECRET=whsec_... GELATO_API_KEY=... SITE_URL=https://<your site>
+   supabase functions deploy print-order
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+6. Test with Stripe's **test mode** keys first (card 4242 4242 4242 4242) and a Gelato **draft** order.
+   Then switch to live keys.
+7. In the app: Friends → Owner settings → **Order prints** on.
+
+**Books next:** the order pipeline already handles books (`kind = 'book'` in `print_products`).
+What's missing is a book layout that matches one of Gelato's photo-book sizes and page counts.
+Pick the book product in Gelato first, then the book PDF can be sized to it.
+
+## Reminders
+
+Friends → **Reminders**: one for golf and one for life events, each off, daily, weekly (pick the day)
+or monthly (1st, 15th or 28th), at 8 am, noon, 6 pm or 8 pm. They're set on the phone itself
+(`src/lib/reminders.ts`, expo-notifications), so no server is involved and nothing leaves the phone.
+Tapping one opens the right form. The website says reminders are in the iPhone app.
 
 ## The website
 
@@ -181,3 +250,19 @@ EAS builds the iPhone app in the cloud, so no Mac is needed.
 npx tsc --noEmit     # type check
 npx expo lint        # lint
 ```
+
+## Tests
+
+`tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
+inside them point at `/home/claude/...`; change those to run them elsewhere.
+
+- `tests/browser/native_test2.py`: a 86-step walkthrough of the website build in a real browser
+  (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
+  rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
+  posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.
+  Run `npx expo export --platform web` first.
+- `tests/units/`: the AI designer, ordering and payments (forged and repeated Stripe messages, wrong
+  amounts, Gelato failures), and reminders, each with stand-ins for outside services. Bundle with esbuild, run with Node.
+- `tests/sql/`: the database privacy rules, run on a local Postgres with `0-mock-supabase.sql` standing in
+  for Supabase's sign-in and storage.
+- `tests/pdf/`: makes every product in every look from sample data, to look at.
