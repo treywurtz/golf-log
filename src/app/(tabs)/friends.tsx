@@ -2,6 +2,7 @@ import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { RemindersCard } from '@/components/RemindersCard';
 import { Button, Card, confirm, Field, Rule, T, Toggle } from '@/components/ui';
 import { PRIVACY_URL } from '@/lib/config';
 import { useStore } from '@/lib/store';
@@ -205,6 +206,8 @@ export default function Friends() {
             {shareRow('life', 'Life events', s.profile?.share_life ?? false)}
             {shareMsg ? <T kind="soft">{shareMsg}</T> : null}
           </View>
+
+          <RemindersCard />
 
           {s.profile?.supporter || offer ? (
             <Card style={{ marginTop: 34, gap: 8 }}>

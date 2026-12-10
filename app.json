@@ -73,7 +73,13 @@
       ],
       "expo-iap",
       "expo-sharing",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "color": "#2F5D3A"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

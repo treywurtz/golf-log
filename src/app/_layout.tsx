@@ -6,16 +6,18 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useReminderTaps } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
-  const { ready } = useStore();
+  const { ready, session } = useStore();
   const c = useColors();
   const [fontsLoaded] = useFonts({ Lora_700Bold, Lora_500Medium, Lora_400Regular_Italic, SourceSans3_400Regular, SourceSans3_600SemiBold });
   const go = ready && fontsLoaded;
+  useReminderTaps(go && !!session);
   useEffect(() => { if (go) SplashScreen.hideAsync().catch(() => {}); }, [go]);
   if (!go) return null;
   return (
