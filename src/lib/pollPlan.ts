@@ -1,4 +1,4 @@
-// When to ask "Would you use Golf Log for more than golf?". No storage or network here, so it's easy to test.
+// When to ask "Would you use Fairway Folio for more than golf?". No storage or network here, so it's easy to test.
 import { POLL_FIRST_AFTER_DAYS, POLL_REASK_DAYS, POLL_SNOOZE_DAYS } from './config';
 
 export type PollState = { days: number; lastDay: string | null; snoozedUntil: string | null; answeredOn: string | null };

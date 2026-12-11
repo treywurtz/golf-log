@@ -1,4 +1,4 @@
--- Golf Log, upgrade 5: ordering printed posters (starts OFF)
+-- Fairway Folio, upgrade 5: ordering printed posters (starts OFF)
 -- Run ONCE in Supabase → SQL Editor, after scripts 1–4. Running it twice is safe.
 -- How it works: the person pays with Stripe, then Gelato prints and ships the PDF the app made.
 -- The money side runs in the Edge Functions print-order and stripe-webhook (see README).

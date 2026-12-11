@@ -1,5 +1,5 @@
 // Supabase Edge Function: Stripe tells us an order was paid; we send it to Gelato to print and ship.
-// Deploy WITHOUT the sign-in check (Stripe isn't signed in to Golf Log; the Stripe signature is checked instead):
+// Deploy WITHOUT the sign-in check (Stripe isn't signed in to Fairway Folio; the Stripe signature is checked instead):
 //   supabase functions deploy stripe-webhook --no-verify-jwt
 // Secrets: supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_... GELATO_API_KEY=...
 // In Stripe → Developers → Webhooks, add https://<project>.supabase.co/functions/v1/stripe-webhook

@@ -54,7 +54,7 @@ export class Pdf {
     p.doc = await PDFDocument.create();
     p.doc.registerFontkit(fontkit);
     p.doc.setTitle(title);
-    p.doc.setCreator('Golf Log');
+    p.doc.setCreator('Fairway Folio');
     const titleFile = t.titleFace === 'condensed' ? FONT_FILES.condensed : t.titleFace === 'display' ? FONT_FILES.display : FONT_FILES.serifBold;
     const [tf, si, b, bb] = await Promise.all([
       fontBytes(titleFile), fontBytes(FONT_FILES.serifItalic), fontBytes(FONT_FILES.body), fontBytes(FONT_FILES.bodyBold),

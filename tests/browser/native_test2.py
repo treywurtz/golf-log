@@ -66,7 +66,7 @@ try:
         check('opens to "What are you tracking today?"', True)
         check('greets by name', pg.get_by_text('Hi, Trey').is_visible())
         check('picker offers golf and life events', btn('Golf round').is_visible() and btn('Life event').is_visible())
-        check('My Log button on the opening screen', btn('My Log').is_visible())
+        check('Folio button on the opening screen', btn('Folio').is_visible())
         shot('01-home')
 
         # ---- golf round with 2 photos, straight from the opening screen ----
@@ -89,9 +89,9 @@ try:
         pg.wait_for_timeout(2500)
         check('opening screen shows the last entry', pg.get_by_text('1 entry · last: Test Hills Golf Club', exact=False).is_visible())
         shot('01b-home-after')
-        btn('My Log').click()
+        btn('Folio').click()
         expect(pg.get_by_text('Test Hills Golf Club', exact=True)).to_be_visible(timeout=5000)
-        check('My Log button opens the log', True)
+        check('Folio button opens the log', True)
         g = next((r for r in mine() if r.get('course') == 'Test Hills Golf Club'), None)
         check('round saved as golf, shared', g and g['kind'] == 'golf' and g['private'] is False, str(g))
         check('2 photo rows saved', len(my_photos()) == 2, str(my_photos()))
@@ -192,7 +192,7 @@ try:
         btn('Share all (2)').nth(1).click() if btn('Share all (2)').count() > 1 else btn('Share all (2)').click()
         pg.wait_for_timeout(800)
         check('all life events shared', all(not r['private'] for r in mine() if r['kind'] == 'life'))
-        pg.get_by_text('My Log', exact=True).last.click()
+        pg.get_by_text('Folio', exact=True).last.click()
         btn('Log something').click(); pg.wait_for_timeout(600); pg.get_by_role('button', name='Life event', exact=True).last.click(force=True)
         check('new life event now starts shared', pg.get_by_role('switch', name='Share with friends').is_checked())
         btn('Cancel').click()
@@ -202,7 +202,7 @@ try:
         # ---- owner switch, supporter card (website: no purchases, no ads) ----
         pg.get_by_text('Friends', exact=True).last.click()
         check('owner settings hidden for non-owners', not pg.get_by_text('Owner settings').is_visible())
-        check('no Supporter card on the website', not pg.get_by_text('Support Golf Log').is_visible())
+        check('no Supporter card on the website', not pg.get_by_text('Support Fairway Folio').is_visible())
         fake.owners.add(me())
         pg.reload()
         expect(pg.get_by_text('Friends', exact=True).last).to_be_visible(timeout=15000)
@@ -223,7 +223,7 @@ try:
         check('owner turns AI designs on', fake.ai_designs is True)
         ai_sw.click(); pg.wait_for_timeout(800)
         check('owner turns AI designs off', fake.ai_designs is False)
-        pg.get_by_text('My Log', exact=True).last.click()
+        pg.get_by_text('Folio', exact=True).last.click()
         expect(btn('Log something')).to_be_visible(timeout=5000)
         pg.wait_for_url('**/mylog', timeout=5000)
 
@@ -231,7 +231,7 @@ try:
         from pypdf import PdfReader
         btn('Posters & books').click()
         expect(pg.get_by_text('What are you making?')).to_be_visible(timeout=8000)
-        check('Posters & books opens from My Log', True)
+        check('Posters & books opens from Folio', True)
         check('nine built-in looks to pick from', all(pg.get_by_role('radio', name=n).count() for n in ['Vintage', 'Clubhouse', 'Modern', 'Links Navy', 'Black & Gold', 'Old Scorecard', 'Spring Green', 'Seaside', 'Desert']))
         shot('12-print')
         def make(label):
@@ -348,7 +348,7 @@ try:
         check('owner sees the order that needs fixing', pg.get_by_text('Gelato 400: file too small', exact=False).is_visible())
         pg.get_by_role('switch', name='Order prints').click(); pg.wait_for_timeout(800)
         check('owner turns ordering off', fake.print_orders_on is False)
-        pg.get_by_text('My Log', exact=True).last.click()
+        pg.get_by_text('Folio', exact=True).last.click()
         expect(btn('Log something')).to_be_visible(timeout=5000)
         pg.wait_for_url('**/mylog', timeout=5000)
 
@@ -360,6 +360,7 @@ try:
 
         # ---- offline mode: the pinned app opens with no signal ----
         check('home-screen tags on the start page', pg.locator('meta[name="apple-mobile-web-app-capable"]').count() == 1 and pg.locator('link[rel="manifest"]').count() == 1)
+        check('named Fairway Folio on the home screen and tab', pg.title() == 'Fairway Folio' and pg.locator('meta[name="apple-mobile-web-app-title"]').get_attribute('content') == 'Fairway Folio')
         ready = pg.evaluate("navigator.serviceWorker.ready.then(r => !!r.active)")
         cached = pg.evaluate("caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.keys().then(r => r.length))))).then(a => a.reduce((x, y) => x + y, 0))")
         check('offline copy of the whole app kept on the phone', ready and cached >= 40, f'ready={ready} files={cached}')
@@ -375,7 +376,7 @@ try:
         shot('16-offline')
         btn('Cancel').click(); pg.wait_for_timeout(800)
         ctx.set_offline(False)
-        pg.get_by_text('My Log', exact=True).last.click()
+        pg.get_by_text('Folio', exact=True).last.click()
         expect(pg.get_by_text('First fish', exact=True)).to_be_visible(timeout=15000)
 
         # ---- golf only (life events switched off) ----
@@ -384,10 +385,10 @@ try:
         pg.get_by_text('Track', exact=True).last.click()
         expect(pg.get_by_text('Played a round?')).to_be_visible(timeout=15000)
         check('golf only: no Life event button', btn('Golf round').is_visible() and not btn('Life event').is_visible())
-        check('golf only: My Log button counts rounds', pg.get_by_text('1 round · last: Test Hills', exact=False).is_visible())
-        pg.get_by_text('My Log', exact=True).last.click()
+        check('golf only: Folio button counts rounds', pg.get_by_text('1 round · last: Test Hills', exact=False).is_visible())
+        pg.get_by_text('Folio', exact=True).last.click()
         expect(pg.get_by_text('Test Hills', exact=False).first).to_be_visible(timeout=8000)
-        check('golf only: My Log shows rounds, not life events', not pg.get_by_text('First fish', exact=True).is_visible() and not btn('Life events').is_visible())
+        check('golf only: Folio shows rounds, not life events', not pg.get_by_text('First fish', exact=True).is_visible() and not btn('Life events').is_visible())
         btn('Log something').click()
         expect(pg.get_by_label('Course')).to_be_visible(timeout=8000)
         check('golf only: "Log something" goes straight to the golf form', True)
@@ -396,31 +397,31 @@ try:
         check('golf only: friend’s life event hidden in the feed', not pg.get_by_text('Caught a 6 lb bass').is_visible())
         pg.get_by_text('Friends', exact=True).last.click(); pg.wait_for_timeout(600)
         check('golf only: no life events sharing or reminders', not pg.get_by_role('switch', name='Share new life events with friends').is_visible())
-        pg.get_by_text('My Log', exact=True).last.click()
+        pg.get_by_text('Folio', exact=True).last.click()
         btn('Posters & books').click()
         expect(pg.get_by_role('radio', name='Golf poster')).to_be_visible(timeout=8000)
         check('golf only: no yearbook', pg.get_by_role('radio', name='Yearbook').count() == 0)
         btn('Close').click(); pg.wait_for_timeout(600)
 
-        # ---- "Would you use Golf Log for more than golf?" ----
+        # ---- "Would you use Fairway Folio for more than golf?" ----
         key = f'golflog.poll.{me()}'
         yday = pg.evaluate("(() => { const d = new Date(Date.now() - 864e5); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); })()")
         pg.evaluate(f"localStorage.setItem('{key}', JSON.stringify({{days: 3, lastDay: '{yday}', snoozedUntil: null, answeredOn: null}}))")
         pg.reload(); pg.get_by_text('Track', exact=True).last.click(); pg.wait_for_timeout(1500)
-        check('not asked before the 5th day', not pg.get_by_text('Would you use Golf Log for more than golf?').is_visible())
+        check('not asked before the 5th day', not pg.get_by_text('Would you use Fairway Folio for more than golf?').is_visible())
         pg.evaluate(f"localStorage.setItem('{key}', JSON.stringify({{days: 4, lastDay: '{yday}', snoozedUntil: null, answeredOn: null}}))")
         pg.reload(); pg.get_by_text('Track', exact=True).last.click()
-        expect(pg.get_by_text('Would you use Golf Log for more than golf?')).to_be_visible(timeout=10000)
+        expect(pg.get_by_text('Would you use Fairway Folio for more than golf?')).to_be_visible(timeout=10000)
         check('asked on the 5th day, on the home screen', True)
         shot('17-poll')
         btn('Not now').click(); pg.wait_for_timeout(500)
         st = json.loads(pg.evaluate(f"localStorage.getItem('{key}')"))
-        check('Not now: hidden and asked again in 30 days', not pg.get_by_text('Would you use Golf Log for more than golf?').is_visible() and st['snoozedUntil'] is not None, str(st))
+        check('Not now: hidden and asked again in 30 days', not pg.get_by_text('Would you use Fairway Folio for more than golf?').is_visible() and st['snoozedUntil'] is not None, str(st))
         pg.reload(); pg.get_by_text('Track', exact=True).last.click(); pg.wait_for_timeout(1500)
-        check('Not now: stays hidden after reopening', not pg.get_by_text('Would you use Golf Log for more than golf?').is_visible())
+        check('Not now: stays hidden after reopening', not pg.get_by_text('Would you use Fairway Folio for more than golf?').is_visible())
         pg.evaluate(f"localStorage.setItem('{key}', JSON.stringify({{days: 9, lastDay: '{yday}', snoozedUntil: null, answeredOn: null}}))")
         pg.reload(); pg.get_by_text('Track', exact=True).last.click()
-        expect(pg.get_by_text('Would you use Golf Log for more than golf?')).to_be_visible(timeout=10000)
+        expect(pg.get_by_text('Would you use Fairway Folio for more than golf?')).to_be_visible(timeout=10000)
         check('Send needs a choice', btn('Send').is_disabled())
         btn('Life events: big days, trips, with photos').click(); btn('Disc golf').click(); btn('Pickleball').click()
         pg.get_by_label('Something else?').fill('Darts league')
@@ -429,7 +430,7 @@ try:
         v = fake.votes.get(me()) or {}
         check('answer saved', v.get('life') is True and sorted(v.get('sports') or []) == ['Disc golf', 'Pickleball'] and v.get('other') == 'Darts league' and v.get('just_golf') is False, str(v))
         pg.reload(); pg.get_by_text('Track', exact=True).last.click(); pg.wait_for_timeout(1500)
-        check('answered: not asked again', not pg.get_by_text('Would you use Golf Log for more than golf?').is_visible())
+        check('answered: not asked again', not pg.get_by_text('Would you use Fairway Folio for more than golf?').is_visible())
         fake.votes['someone-else'] = {'life': False, 'sports': ['Disc golf'], 'other': None, 'just_golf': False, 'updated_at': '2026-12-01T00:00:00Z'}
         pg.get_by_text('Friends', exact=True).last.click()
         expect(pg.get_by_text('What people want next')).to_be_visible(timeout=8000)

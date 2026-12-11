@@ -1,4 +1,4 @@
--- My Golf Log: database setup
+-- My Fairway Folio: database setup
 -- Paste all of this into Supabase → SQL Editor → New query, then press Run. Run it once.
 
 -- ============ Tables ============

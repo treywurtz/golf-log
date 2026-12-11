@@ -7,7 +7,7 @@ import { LABELS } from '@/lib/labels';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
-/** The same choices as the opening screen, as a pop-up from My Log. */
+/** The same choices as the opening screen, as a pop-up from Folio. */
 export default function NewEntry() {
   const c = useColors();
   const { lifeEvents } = useStore();

@@ -1,4 +1,4 @@
-# Golf Log: handoff to a new Claude account
+# Fairway Folio: handoff to a new Claude account
 
 The code is on GitHub at **treywurtz/golf-log** (connect it in the new Claude account), or upload
 `golf-log-iphone-app.zip`. Then say: "Read HANDOFF.md and pick up where we left off."
@@ -38,14 +38,14 @@ and Apple review. The App Store steps are kept in the README for later; the frie
 - **Golf only (Dec 11):** the app opens to **"Played a round?"** with Golf round and My Log.
   - With life events switched on, it's "What are you tracking today?" with Golf round, Life event and My Log (the earlier 3-button design).
 - Tabs: Track · My Log · Friends' Feed · Friends.
-- **"My Log" is a placeholder name.** Trey dislikes it ("could have a hidden meaning") and wants to rename it.
-  Every name the app shows lives in `src/lib/labels.ts`.
-- The app name is undecided. Trey likes "Fairway …" names. "Fairway Diary" felt too soft.
+- **Name (Dec 11): Fairway Folio.** The tab that was "My Log" is now **Folio**. Every name the app shows lives in `src/lib/labels.ts`.
+  - On the home screen the name may show shortened under the icon. If Trey wants it to fit, change `apple-mobile-web-app-title` in `public/index.html` and `short_name` in `public/manifest.json` to "Folio".
+  - Posters still default to "Trey's Golf Log" as their title, since that describes the poster, not the app.
 
 **Launch scope (changed Dec 11): golf only, with photos.**
 - Life events wait behind the owner switch **Life events**.
 - The app asks people what else they'd log:
-  - A card on the opening screen (never a pop-up) asks "Would you use Golf Log for more than golf?"
+  - A card on the opening screen (never a pop-up) asks "Would you use Fairway Folio for more than golf?"
   - Choices: life events, a list of sports, something else, or "just golf".
   - First asked on the 5th day someone uses it. "Not now" brings it back in 30 days; after an answer it comes back in a year.
   - Anyone can answer any time from Friends.
@@ -146,7 +146,7 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 2. Render: New → Blueprint → golf-log. Then set the Site URL in Supabase to the Render address.
 3. Brevo as Supabase's email sender; a daily cron-job.org call to `ping()` (README: Putting it online).
 4. On the iPhone: open the address in Safari → Share → Add to Home Screen. First real sign-up, a round with a photo, a poster, and a check with Airplane Mode on.
-5. App name, a replacement for "My Log", and a contact email for the privacy and support pages (they say `CONTACT_EMAIL`). The calendar's Gmail could work, or a new one for Golf Log.
+5. A contact email for the privacy and support pages (they say `CONTACT_EMAIL`). The calendar's Gmail could work, or a new one for Fairway Folio.
 6. Whenever he wants them on:
    - Anthropic key → AI designs.
    - Stripe, Gelato and poster prices → ordering prints.

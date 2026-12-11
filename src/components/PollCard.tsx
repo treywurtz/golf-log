@@ -5,7 +5,7 @@ import { sendVote, type Vote } from '@/lib/poll';
 import { SPORTS } from '@/lib/pollPlan';
 import { useColors } from '@/lib/theme';
 
-/** "Would you use Golf Log for more than golf?" — on the opening screen now and then, or from Friends any time. */
+/** "Would you use Fairway Folio for more than golf?" — on the opening screen now and then, or from Friends any time. */
 export function PollCard({ uid, previous, onDone, onNotNow }: {
   uid: string; previous?: Vote | null; onDone?: () => void; onNotNow?: () => void;
 }) {
@@ -35,7 +35,7 @@ export function PollCard({ uid, previous, onDone, onNotNow }: {
     return (
       <Card style={{ gap: 4 }}>
         <T kind="bold">Thanks!</T>
-        <T kind="soft">That helps decide what Golf Log does next.</T>
+        <T kind="soft">That helps decide what Fairway Folio does next.</T>
       </Card>
     );
   }
@@ -43,7 +43,7 @@ export function PollCard({ uid, previous, onDone, onNotNow }: {
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ gap: 4 }}>
-        <T kind="title" style={{ fontSize: 21, lineHeight: 26 }}>{previous ? 'Still want these?' : 'Would you use Golf Log for more than golf?'}</T>
+        <T kind="title" style={{ fontSize: 21, lineHeight: 26 }}>{previous ? 'Still want these?' : 'Would you use Fairway Folio for more than golf?'}</T>
         <T kind="soft">{previous ? 'Here’s what you said last time. Change anything, then send.' : 'It’s golf only for now. Pick anything you’d log here too.'}</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

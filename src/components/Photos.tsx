@@ -86,8 +86,8 @@ export function PhotoField({ entryId, value, onChange, onBusy }: {
       onChange([...value, ...added]);
     } catch (e) {
       notify(
-        (e as Error)?.message === 'camera-denied' ? 'Camera is off for Golf Log' : 'Couldn’t add that photo',
-        (e as Error)?.message === 'camera-denied' ? 'You can turn it on in Settings → Golf Log → Camera.' : undefined,
+        (e as Error)?.message === 'camera-denied' ? 'Camera is off for Fairway Folio' : 'Couldn’t add that photo',
+        (e as Error)?.message === 'camera-denied' ? 'You can turn it on in Settings → Fairway Folio → Camera.' : undefined,
       );
     }
     setBusy(false);

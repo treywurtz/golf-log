@@ -13,13 +13,13 @@ import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 import { entryName } from '@/lib/types';
 
-/** The opening screen: "What are you tracking today?", with My Log one tap away. */
+/** The opening screen: "What are you tracking today?", with your Folio one tap away. */
 export default function Home() {
   const c = useColors();
   const { mine: all, profile, syncText, lifeEvents, session } = useStore();
   const mine = lifeEvents ? all : all.filter((r) => r.kind === 'golf');
   const uid = session?.user.id;
-  // Now and then: "Would you use Golf Log for more than golf?" (never a pop-up)
+  // Now and then: "Would you use Fairway Folio for more than golf?" (never a pop-up)
   const [poll, setPoll] = useState<{ previous: Vote | null } | null>(null);
   useEffect(() => {
     if (!uid) return;

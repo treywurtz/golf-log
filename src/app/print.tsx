@@ -358,7 +358,7 @@ export default function Print() {
                   <Button kind="main" title={orderBusy || 'Continue to payment'} busy={!!orderBusy} disabled={!!orderBusy} onPress={order} style={{ flex: 1 }} />
                   <Button title="Cancel" onPress={() => setOrdering(false)} disabled={!!orderBusy} />
                 </View>
-                <T kind="soft">US addresses only for now. You pay on Stripe’s secure page; Golf Log never sees your card.</T>
+                <T kind="soft">US addresses only for now. You pay on Stripe’s secure page; Fairway Folio never sees your card.</T>
               </View>
             )}
             {orderMsg ? <T style={{ color: /^Finish/.test(orderMsg) ? c.green : c.red }}>{orderMsg}</T> : null}

@@ -1,9 +1,9 @@
 // Every name the app shows for itself and its tabs, in one place,
-// so renaming ("My Log" is a placeholder) is a one-line change.
+// so renaming is a one-line change.
 export const LABELS = {
-  appName: 'Golf Log',
+  appName: 'Fairway Folio',
   homeTab: 'Track',
-  myTab: 'My Log',
+  myTab: 'Folio',
   feedTab: 'Friends’ Feed',
   friendsTab: 'Friends',
   golfOnlyTitle: 'Played a round?',

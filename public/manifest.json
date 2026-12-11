@@ -1,6 +1,6 @@
 {
-  "name": "Golf Log",
-  "short_name": "Golf Log",
+  "name": "Fairway Folio",
+  "short_name": "Fairway Folio",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

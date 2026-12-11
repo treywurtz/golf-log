@@ -1,8 +1,8 @@
-# Render: the Golf Log website (a free static site; static sites don't sleep).
+# Render: the Fairway Folio website (a free static site; static sites don't sleep).
 # Render builds it from GitHub on every change: installs, builds the website, adds offline mode.
 services:
   - type: web
-    name: golf-log
+    name: fairway-folio
     runtime: static
     buildCommand: npm ci && npm run build:web
     staticPublishPath: ./dist

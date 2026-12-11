@@ -7,17 +7,17 @@ Items marked **YOU** need a decision or a detail from you.
 
 ## Name (30 characters max) — **YOU: pick one**
 
-"Golf Log" is probably taken, so here are some options. Each has its character count, and each fits.
+"Fairway Folio" is probably taken, so here are some options. Each has its character count, and each fits.
 
 | Name | Chars |
 |---|---|
 | Scorebook: Golf Round Log | 25 |
 | Fairway Diary | 13 |
-| Golf Log: Rounds & Friends | 26 |
+| Fairway Folio: Rounds & Friends | 26 |
 | The Golf Scorebook | 18 |
 | Golf Diary – Every Round | 24 |
 
-The name on the iPhone home screen comes from `app.json` (currently "Golf Log").
+The name on the iPhone home screen comes from `app.json` (currently "Fairway Folio").
 It can be shorter than the App Store name.
 
 ## Subtitle (30 max)
@@ -30,12 +30,12 @@ It can be shorter than the App Store name.
 
 ## Description (4,000 max)
 
-> Golf Log is a simple scorebook for every round you play, and for the days you want to remember.
+> Fairway Folio is a simple scorebook for every round you play, and for the days you want to remember.
 >
 > After a round, jot down where you played, who you played with, your front and back nine, a quick note and a few photos. Log life events too: a wedding, a first fish, a new house. Over the years it builds into a record you'll be glad you kept.
 >
 > FIND THE COURSE IN A TAP
-> Standing on the first tee? Golf Log can spot the course you're at and fill in the town for you. Or type a few letters and pick from courses nearby and the ones you've played before.
+> Standing on the first tee? Fairway Folio can spot the course you're at and fill in the town for you. Or type a few letters and pick from courses nearby and the ones you've played before.
 >
 > SEASON BY SEASON
 > Your rounds are grouped by year, with your average and best score for each season. Search by course, town, playing partner or anything you wrote in a note.
@@ -78,7 +78,7 @@ or open public content (friends must accept each other), so it rates **4+**.
 
 ## App Review notes (for Apple's reviewer)
 
-> Golf Log is a personal golf scorebook. Sign in with the demo account below to see rounds and a friend's rounds.
+> Fairway Folio is a personal golf scorebook. Sign in with the demo account below to see rounds and a friend's rounds.
 >
 > Demo account: **YOU: make one** (email + password), log 3–4 rounds, and add a second demo account as a friend so the Friends' Rounds tab isn't empty.
 >

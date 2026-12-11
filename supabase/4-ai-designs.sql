@@ -1,4 +1,4 @@
--- Golf Log, upgrade 4: AI-designed looks for posters and books (starts OFF)
+-- Fairway Folio, upgrade 4: AI-designed looks for posters and books (starts OFF)
 -- Run ONCE in Supabase → SQL Editor, after scripts 1–3. Running it twice is safe.
 -- The AI itself runs in the Edge Function in supabase/functions/design-look (see README).
 

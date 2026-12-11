@@ -1,4 +1,4 @@
--- Golf Log, upgrade 6: golf first. Life events hidden (switch), and asking people what they'd like next.
+-- Fairway Folio, upgrade 6: golf first. Life events hidden (switch), and asking people what they'd like next.
 -- Run ONCE in Supabase → SQL Editor, after scripts 1–5. Running it twice is safe.
 
 -- ============ Life events switch (starts OFF: the app is golf only) ============
@@ -18,7 +18,7 @@ $$;
 revoke execute on function public.set_life_events(boolean) from public, anon;
 grant execute on function public.set_life_events(boolean) to authenticated;
 
--- ============ "Would you use Golf Log for more than golf?" ============
+-- ============ "Would you use Fairway Folio for more than golf?" ============
 -- One answer per person; answering again replaces it.
 create table if not exists public.interest_votes (
   user_id    uuid primary key default auth.uid() references auth.users(id) on delete cascade,

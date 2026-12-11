@@ -66,7 +66,7 @@ export default function RoundScreen() {
       else { setGpsMsg(`${list.length} course${list.length === 1 ? '' : 's'} within 25 miles. Tap the course box to pick one.`); }
     } catch (e) {
       setGpsMsg((e as Error)?.message === 'denied'
-        ? 'Location is off for Golf Log. You can turn it on in Settings → Golf Log → Location.'
+        ? 'Location is off for Fairway Folio. You can turn it on in Settings → Fairway Folio → Location.'
         : 'Couldn’t look up courses right now. You can still type one in.');
     }
     setGpsBusy(false);

@@ -1,4 +1,4 @@
--- Golf Log, upgrade 3: an ads on/off switch (starts OFF), app owners, Supporters
+-- Fairway Folio, upgrade 3: an ads on/off switch (starts OFF), app owners, Supporters
 -- Run ONCE in Supabase → SQL Editor, after scripts 1 and 2. Running it twice is safe.
 -- Then make yourself the owner with the line at the very bottom.
 

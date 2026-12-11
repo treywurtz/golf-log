@@ -32,6 +32,6 @@ export const photoSource: PhotoSource = async (ph, size) => {
 
 /** A file name people will recognise in their downloads. */
 export function fileName(title: string) {
-  const base = title.replace(/[^\p{L}\p{N} _-]+/gu, '').replace(/\s+/g, ' ').trim() || 'Golf Log';
+  const base = title.replace(/[^\p{L}\p{N} _-]+/gu, '').replace(/\s+/g, ' ').trim() || 'Fairway Folio';
   return `${base}.pdf`;
 }

@@ -1,4 +1,4 @@
--- Golf Log, upgrade 2: life events, photos, sharing defaults
+-- Fairway Folio, upgrade 2: life events, photos, sharing defaults
 -- Run this ONCE in Supabase → SQL Editor → New query → paste → Run, after setup.sql.
 -- It keeps every round already logged. Running it twice is safe.
 

@@ -1,4 +1,4 @@
-// Golf Log offline mode (made by scripts/make-offline.js — edit the template, not dist/sw.js).
+// Fairway Folio offline mode (made by scripts/make-offline.js — edit the template, not dist/sw.js).
 // - The whole website is kept on the phone, so the app opens with no signal.
 // - Opening the app tries the internet first for the newest version, but gives up after 3 seconds
 //   (spotty signal on a course) and uses the copy on the phone instead.

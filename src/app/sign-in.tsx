@@ -57,7 +57,7 @@ export default function SignIn() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 48, maxWidth: 480, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-          <T kind="title" style={{ fontSize: 40, lineHeight: 44 }}>Golf Log</T>
+          <T kind="title" style={{ fontSize: 40, lineHeight: 44 }}>Fairway Folio</T>
           <T kind="soft" style={{ marginTop: 6, fontSize: 17, lineHeight: 24 }}>
             Every round, who you played with and how it went. Add friends to see theirs.
           </T>

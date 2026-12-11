@@ -52,7 +52,7 @@ export default function Friends() {
 
   const share = async () => {
     if (!s.profile?.code) return;
-    await Share.share({ message: `Add me on Golf Log. My friend code is ${s.profile.code}.` }).catch(() => {});
+    await Share.share({ message: `Add me on Fairway Folio. My friend code is ${s.profile.code}.` }).catch(() => {});
   };
 
   const saveName = async () => {
@@ -273,7 +273,7 @@ export default function Friends() {
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
                 <View style={{ flex: 1 }}>
                   <T kind="bold">Life events</T>
-                  <T kind="soft">Off: Golf Log is golf only. On: everyone gets life events back (nothing was deleted).</T>
+                  <T kind="soft">Off: Fairway Folio is golf only. On: everyone gets life events back (nothing was deleted).</T>
                 </View>
                 <Toggle value={s.lifeEvents} onValueChange={(on) => s.setLifeEvents(on).catch((e) => setPrintMsg(errText(e)))} label="Life events" />
               </View>

@@ -1,9 +1,9 @@
-# Golf Log
+# Fairway Folio
 
 A logbook for your golf rounds: the course (found by GPS), who you played with, the score, a note and
 photos, plus friends, posters and books. It's a **website you pin to your iPhone's home screen**, where it
 opens full screen like an app and **works with no signal** (offline mode). Life events are built but
-switched off for now: Golf Log is golf only, and asks people now and then what else they'd log.
+switched off for now: Fairway Folio is golf only, and asks people now and then what else they'd log.
 
 The same code can also become an App Store app later, if it ever needs to (sections 1–3 near the end).
 
@@ -13,7 +13,7 @@ Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 |---|---|
 | Sign in / create account / reset password | `src/app/sign-in.tsx` |
 | Opening screen: "Played a round?" (or "What are you tracking today?" with life events on), My Log, the question card | `src/app/(tabs)/index.tsx` |
-| My Log (golf + life events, filter, stats, search) | `src/app/(tabs)/mylog.tsx` |
+| Folio, your log (golf + life events, filter, stats, search) | `src/app/(tabs)/mylog.tsx` |
 | Friends' Feed (filter by friend) | `src/app/(tabs)/feed.tsx` |
 | Friends (code, requests, sharing settings, account) | `src/app/(tabs)/friends.tsx` |
 | "What are you tracking today?" (pop-up from My Log) | `src/app/new.tsx` |
@@ -21,10 +21,10 @@ Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 | Log / edit a life event (photos) | `src/app/event.tsx` |
 | Full-screen photos | `src/app/photo.tsx` |
 | Posters & books, AI looks, ordering prints (from My Log) | `src/app/print.tsx` |
-| "Would you use Golf Log for more than golf?" (from Friends) | `src/app/more.tsx` |
+| "Would you use Fairway Folio for more than golf?" (from Friends) | `src/app/more.tsx` |
 
-**Renaming things:** every name the app shows for itself and its tabs
-("My Log" is a placeholder) is in `src/lib/labels.ts`. The home-screen name
+**Renaming things:** every name the app shows for itself and its tabs (Fairway Folio; the Folio tab)
+is in `src/lib/labels.ts`. The home-screen name is in `public/index.html` and `public/manifest.json`. The home-screen name
 is `name` in `app.json`.
 
 Data and syncing (works with no signal, photos included): `src/lib/store.tsx`.
@@ -77,7 +77,7 @@ These use Apple and Google phone-app tools, so they only work in the App Store a
 
 ## Posters and books (free PDFs for now)
 
-My Log → **Posters & books** makes a print-ready PDF from your own log:
+Folio → **Posters & books** makes a print-ready PDF from your own log:
 
 - **Golf poster**: 24 × 18 in or 16 × 12 in (both standard frame sizes). Stat tiles, every course with
   rounds and best score, year by year, best rounds, everyone you played with (alphabetical, **no counts
@@ -173,10 +173,10 @@ Pick the book product in Gelato first, then the book PDF can be sized to it.
 ## Golf only, and asking what's next
 
 With **Owner settings → Life events** off (the start), life events are hidden everywhere: the opening screen
-shows just Golf round and My Log, "Log something" goes straight to the golf form, and the yearbook, life
+shows just Golf round and Folio, "Log something" goes straight to the golf form, and the yearbook, life
 sharing and life reminders are hidden. Nothing is deleted; switching it on brings it all back at once.
 
-**The question:** a card on the opening screen (never a pop-up) asks "Would you use Golf Log for more than
+**The question:** a card on the opening screen (never a pop-up) asks "Would you use Fairway Folio for more than
 golf?": life events, a list of sports, "something else", or "just golf, thanks".
 - First asked on the **5th different day** someone opens the app.
 - **Not now:** asked again **30 days** later. **Answered:** asked again **a year** later, with their answer filled in.
@@ -203,7 +203,7 @@ to GitHub goes live by itself a couple of minutes later. The settings are in `re
 1. render.com → **New** → **Blueprint** → pick the **golf-log** repository → **Apply**.
    (Or New → Static Site: build command `npm ci && npm run build:web`, publish directory `dist`,
    and a rewrite rule from `/*` to `/index.html`.)
-2. When the first build finishes, Render shows the address, like `https://golf-log.onrender.com`.
+2. When the first build finishes, Render shows the address, like `https://fairway-folio.onrender.com`.
 
 **Then in Supabase** (Authentication → URL Configuration): set **Site URL** to that address, and add it
 under Redirect URLs. That's where "forgot password" emails send people.
@@ -212,7 +212,7 @@ under Redirect URLs. That's where "forgot password" emails send people.
 Supabase → Authentication → Emails → **SMTP Settings** → turn on custom SMTP:
 - Host `smtp-relay.brevo.com`, port `587`
 - Username and password: Brevo → **SMTP & API** → SMTP tab (the SMTP login and an SMTP key)
-- Sender email: the Gmail you use for this (verified as a sender in Brevo), sender name `Golf Log`
+- Sender email: the Gmail you use for this (verified as a sender in Brevo), sender name `Fairway Folio`
 
 **Keeping Supabase awake with cron-job.org** (free Supabase projects pause after a week with little use):
 make a daily job that calls
@@ -220,7 +220,7 @@ make a daily job that calls
 with the request header `apikey: <your publishable key>` (the one in `src/lib/config.ts`). Script 6 adds `ping()`.
 
 **On the iPhone:** open the address in Safari → Share → **Add to Home Screen**. It opens full screen with
-the Golf Log icon.
+the Fairway Folio icon.
 
 **Building it yourself** (Render does this for you): `npm run build:web` makes the website in `dist/`,
 including offline mode. It includes the privacy, help and "order done" pages from `public/`.
@@ -285,7 +285,7 @@ EAS builds the iPhone app in the cloud, so no Mac is needed.
    on your own. (Another way: he creates an App Store Connect API "team key"
    and you add it with `npx eas-cli@latest credentials`.)
 3. **Create the app in App Store Connect** (you, as App Manager):
-   My Apps → + → New App → iOS, name "Golf Log" (or the name you pick),
+   My Apps → + → New App → iOS, name "Fairway Folio" (or the name you pick),
    bundle ID `com.treygolflog.app`, SKU `golflog`.
    Copy its **Apple ID** (a number under App Information) into `eas.json`
    where it says `FILL_IN_AFTER_CREATING_THE_APP_IN_APP_STORE_CONNECT`.

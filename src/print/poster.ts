@@ -171,7 +171,7 @@ export async function makePoster(t: Template, o: PrintOptions, input: PrintInput
 
   // Footer
   p.line(M, p.H - u(124), p.W - M, p.H - u(124), t.rule, u(0.8));
-  p.text(`Kept round by round in Golf Log`, M, p.H - u(106), { font: p.f.italic, size: u(17), color: t.soft, maxW: CW, align: 'center' });
+  p.text(`Kept round by round in Fairway Folio`, M, p.H - u(106), { font: p.f.italic, size: u(17), color: t.soft, maxW: CW, align: 'center' });
 
   input.progress?.('Finishing the PDF…');
   return p.save();
