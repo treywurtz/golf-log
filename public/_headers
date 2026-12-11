@@ -1,0 +1,5 @@
+# Netlify: always check for a new offline file, so updates reach phones quickly.
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache

@@ -357,6 +357,26 @@ try:
         check('after reopening: entries and photos', pg.get_by_role('button', name='Photo 1 of 1', exact=True).count() >= 2)
         pg.emulate_media(color_scheme='dark'); pg.wait_for_timeout(400); shot('10-dark'); pg.emulate_media(color_scheme='light')
 
+        # ---- offline mode: the pinned app opens with no signal ----
+        check('home-screen tags on the start page', pg.locator('meta[name="apple-mobile-web-app-capable"]').count() == 1 and pg.locator('link[rel="manifest"]').count() == 1)
+        ready = pg.evaluate("navigator.serviceWorker.ready.then(r => !!r.active)")
+        cached = pg.evaluate("caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.keys().then(r => r.length))))).then(a => a.reduce((x, y) => x + y, 0))")
+        check('offline copy of the whole app kept on the phone', ready and cached >= 40, f'ready={ready} files={cached}')
+        ctx.set_offline(True)
+        pg.reload(wait_until='domcontentloaded')
+        expect(pg.get_by_text('First fish', exact=True)).to_be_visible(timeout=20000)
+        check('opens with no signal at all, entries there', True)
+        pg.get_by_text('Track', exact=True).last.click()
+        expect(btn(LABELS_GOLF := 'Golf round')).to_be_visible(timeout=8000)
+        btn('Golf round').click()
+        expect(pg.get_by_label('Course')).to_be_visible(timeout=8000)
+        check('golf form opens offline', True)
+        shot('16-offline')
+        btn('Cancel').click(); pg.wait_for_timeout(800)
+        ctx.set_offline(False)
+        pg.get_by_text('My Log', exact=True).last.click()
+        expect(pg.get_by_text('First fish', exact=True)).to_be_visible(timeout=15000)
+
         # ---- delete account removes files ----
         pg.get_by_text('Friends', exact=True).last.click()
         btn('Delete my account').click()
