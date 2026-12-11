@@ -1,9 +1,10 @@
 import * as Linking from 'expo-linking';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RemindersCard } from '@/components/RemindersCard';
+import { pollSummary, type Summary } from '@/lib/poll';
 import { dollars, loadOrders, type PrintOrder } from '@/print/orders';
 import { Button, Card, confirm, Field, Rule, T, Toggle } from '@/components/ui';
 import { PRIVACY_URL } from '@/lib/config';
@@ -130,11 +131,13 @@ export default function Friends() {
   };
 
   const [printMsg, setPrintMsg] = useState('');
+  const [votes, setVotes] = useState<Summary | null>(null);
   const [stuck, setStuck] = useState<PrintOrder[]>([]);
   const { isOwner, printOrders } = s;
   // Check for orders that need fixing each time this tab is opened.
   useFocusEffect(useCallback(() => {
     if (isOwner && printOrders) loadOrders().then((l) => setStuck(l.filter((o) => o.status === 'problem')));
+    if (isOwner) pollSummary().then(setVotes);
   }, [isOwner, printOrders]));
   const flipPrint = (on: boolean) => {
     const go = async () => {
@@ -221,12 +224,18 @@ export default function Friends() {
             <T kind="h2">Sharing</T>
             <T kind="soft" style={{ marginTop: 2 }}>Only friends you’ve accepted ever see what you share. Each entry also has its own switch.</T>
             {shareRow('golf', 'Golf rounds', s.profile?.share_golf ?? true)}
-            <Rule />
-            {shareRow('life', 'Life events', s.profile?.share_life ?? false)}
+            {s.lifeEvents ? <Rule /> : null}
+            {s.lifeEvents ? shareRow('life', 'Life events', s.profile?.share_life ?? false) : null}
             {shareMsg ? <T kind="soft">{shareMsg}</T> : null}
           </View>
 
           <RemindersCard />
+
+          <View style={{ marginTop: 34, gap: 6 }}>
+            <T kind="h2">More than golf?</T>
+            <T kind="soft">Would you log other sports or big days here too? Tell us what you’d use.</T>
+            <Button title="Tell us what you’d log" onPress={() => router.push('/more')} style={{ alignSelf: 'flex-start' }} />
+          </View>
 
           {s.profile?.supporter || offer ? (
             <Card style={{ marginTop: 34, gap: 8 }}>
@@ -248,6 +257,26 @@ export default function Friends() {
             <View style={{ marginTop: 34, gap: 6 }}>
               <T kind="h2">Owner settings</T>
               <T kind="soft">Only you see this.</T>
+              <View style={{ paddingVertical: 8, gap: 4 }}>
+                <T kind="bold">What people want next</T>
+                {votes === null ? <T kind="soft">Answers show here once people reply (needs script 6).</T>
+                  : votes.people === 0 ? <T kind="soft">No answers yet.</T> : (
+                    <>
+                      <T kind="soft">{votes.people} {votes.people === 1 ? 'person has' : 'people have'} answered.</T>
+                      {[['Life events', votes.life] as const, ...Object.entries(votes.sports), ['Just golf', votes.just_golf] as const]
+                        .filter(([, n]) => n > 0)
+                        .map(([k, n]) => <T key={k}>{k}: {n}</T>)}
+                      {votes.other.length ? <T kind="soft">Also asked for: {votes.other.join(', ')}</T> : null}
+                    </>
+                  )}
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <T kind="bold">Life events</T>
+                  <T kind="soft">Off: Golf Log is golf only. On: everyone gets life events back (nothing was deleted).</T>
+                </View>
+                <Toggle value={s.lifeEvents} onValueChange={(on) => s.setLifeEvents(on).catch((e) => setPrintMsg(errText(e)))} label="Life events" />
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
                 <View style={{ flex: 1 }}>
                   <T kind="bold">Show ads</T>

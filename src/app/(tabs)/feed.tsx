@@ -10,7 +10,7 @@ import { useColors } from '@/lib/theme';
 
 export default function FriendsRounds() {
   const c = useColors();
-  const { feed, friends, feedError, refreshFeed, refreshFriends } = useStore();
+  const { feed, friends, feedError, refreshFeed, refreshFriends, lifeEvents } = useStore();
   const [who, setWho] = useState<string>('all');
   const [q, setQ] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -21,10 +21,10 @@ export default function FriendsRounds() {
 
   const sections = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const rows = feed.filter((r) => r.user_id && names.has(r.user_id) && (pick === 'all' || r.user_id === pick)
+    const rows = feed.filter((r) => r.user_id && names.has(r.user_id) && (lifeEvents || r.kind === 'golf') && (pick === 'all' || r.user_id === pick)
       && (!s || [r.course, r.title, r.place, r.city, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)));
     return bySeason(rows);
-  }, [feed, names, pick, q]);
+  }, [feed, names, pick, q, lifeEvents]);
 
   const refresh = async () => { setRefreshing(true); await Promise.all([refreshFriends(), refreshFeed()]); setRefreshing(false); };
 

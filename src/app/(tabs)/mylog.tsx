@@ -15,7 +15,9 @@ type Filter = 'all' | Kind;
 
 export default function MyLog() {
   const c = useColors();
-  const { mine, syncText, refreshMine, showAds } = useStore();
+  const { mine: all, syncText, refreshMine, showAds, lifeEvents } = useStore();
+  // Golf only (life events switched off): life events stay saved but aren't shown.
+  const mine = useMemo(() => (lifeEvents ? all : all.filter((r) => r.kind === 'golf')), [all, lifeEvents]);
   const [scrolled, setScrolled] = useState(false); // the ad only appears once you scroll
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -25,7 +27,7 @@ export default function MyLog() {
   const golf = mine.filter((r) => r.kind === 'golf');
   const life = mine.filter((r) => r.kind === 'life');
   const scores = golf.map((r) => r.total).filter((x): x is number => !!x);
-  const stats = filter === 'life'
+  const stats = filter === 'life' && lifeEvents
     ? [
       { n: String(life.length), l: 'life events' },
       { n: String(life.filter((r) => r.date.startsWith(year)).length), l: `in ${year}` },
@@ -39,10 +41,10 @@ export default function MyLog() {
 
   const sections = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const rows = mine.filter((r) => (filter === 'all' || r.kind === filter)
+    const rows = mine.filter((r) => (filter === 'all' || !lifeEvents || r.kind === filter)
       && (!s || [r.course, r.title, r.place, r.city, r.state, r.note, ...(r.played_with || [])].join(' ').toLowerCase().includes(s)));
     return bySeason(rows);
-  }, [mine, q, filter]);
+  }, [mine, q, filter, lifeEvents]);
 
   const refresh = async () => { setRefreshing(true); await refreshMine(); setRefreshing(false); };
   const open = (id: string, kind: Kind) => router.push({ pathname: kind === 'life' ? '/event' : '/round', params: { id } });
@@ -78,12 +80,14 @@ export default function MyLog() {
             </View>
             {mine.length ? (
               <>
+                {lifeEvents ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                   <Chip label="Everything" selected={filter === 'all'} onPress={() => setFilter('all')} />
                   <Chip label={LABELS.golfPlural} selected={filter === 'golf'} onPress={() => setFilter('golf')} />
                   <Chip label={LABELS.lifePlural} selected={filter === 'life'} onPress={() => setFilter('life')} />
                 </ScrollView>
-                <Field value={q} onChangeText={setQ} placeholder="Search courses, events, people, notes" clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search my log" />
+                ) : null}
+                <Field value={q} onChangeText={setQ} placeholder={lifeEvents ? 'Search courses, events, people, notes' : 'Search courses, people, notes'} clearButtonMode="while-editing" autoCorrect={false} accessibilityLabel="Search my log" />
               </>
             ) : null}
           </View>

@@ -4,6 +4,7 @@ import { Chip, T } from '@/components/ui';
 import { LABELS } from '@/lib/labels';
 import { DAYS, describe, TIMES, WEEKDAYS, type Every, type Reminder, type Reminders } from '@/lib/reminderPlan';
 import { loadReminders, REMINDERS_WORK, saveReminders } from '@/lib/reminders';
+import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
 const EVERY: { k: Every; l: string }[] = [{ k: 'off', l: 'Off' }, { k: 'daily', l: 'Daily' }, { k: 'weekly', l: 'Weekly' }, { k: 'monthly', l: 'Monthly' }];
@@ -11,23 +12,19 @@ const EVERY: { k: Every; l: string }[] = [{ k: 'off', l: 'Off' }, { k: 'daily', 
 /** Reminders to log things: one for golf, one for life events. They live on this phone. */
 export function RemindersCard() {
   const c = useColors();
+  const { lifeEvents } = useStore();
   const [rem, setRem] = useState<Reminders | null>(null);
   const [msg, setMsg] = useState('');
 
   useEffect(() => { loadReminders().then(setRem); }, []);
 
-  if (!REMINDERS_WORK) {
-    return (
-      <View style={{ marginTop: 34, gap: 6 }}>
-        <T kind="h2">Reminders</T>
-        <T kind="soft">Reminders to log your rounds and life events work in the iPhone app.</T>
-      </View>
-    );
-  }
+  // The website can't schedule reminders (only an installed iPhone app can), so it doesn't show them.
+  if (!REMINDERS_WORK) return null;
   if (!rem) return null;
 
   const change = async (kind: keyof Reminders, patch: Partial<Reminder>) => {
     const next = { ...rem, [kind]: { ...rem[kind], ...patch } };
+    if (!lifeEvents) next.life = { ...next.life, every: 'off' };
     setRem(next);
     try {
       const res = await saveReminders(next);
@@ -70,8 +67,8 @@ export function RemindersCard() {
       <T kind="h2">Reminders</T>
       <T kind="soft">A nudge on this phone to log things. Tap it to go straight to the form.</T>
       {row('golf', LABELS.golfPlural)}
-      <View style={{ height: 1, backgroundColor: c.rule }} />
-      {row('life', LABELS.lifePlural)}
+      {lifeEvents ? <View style={{ height: 1, backgroundColor: c.rule }} /> : null}
+      {lifeEvents ? row('life', LABELS.lifePlural) : null}
       {msg ? <T style={{ color: c.red }}>{msg}</T> : null}
     </View>
   );

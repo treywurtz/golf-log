@@ -1,0 +1,26 @@
+# Render: the Golf Log website (a free static site; static sites don't sleep).
+# Render builds it from GitHub on every change: installs, builds the website, adds offline mode.
+services:
+  - type: web
+    name: golf-log
+    runtime: static
+    buildCommand: npm ci && npm run build:web
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    routes:
+      # Every address opens the app (real files like /sw.js are still served as files)
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Always check for a new version, so updates reach phones
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      # App files have a fingerprint in their name, so they can be kept forever
+      - path: /_expo/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

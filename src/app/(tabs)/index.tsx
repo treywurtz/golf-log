@@ -1,11 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PollCard } from '@/components/PollCard';
 import { TrackerPicker } from '@/components/TrackerPicker';
 import { T } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import { LABELS } from '@/lib/labels';
+import { checkPoll, notNow, type Vote } from '@/lib/poll';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 import { entryName } from '@/lib/types';
@@ -13,7 +16,15 @@ import { entryName } from '@/lib/types';
 /** The opening screen: "What are you tracking today?", with My Log one tap away. */
 export default function Home() {
   const c = useColors();
-  const { mine, profile, syncText } = useStore();
+  const { mine: all, profile, syncText, lifeEvents, session } = useStore();
+  const mine = lifeEvents ? all : all.filter((r) => r.kind === 'golf');
+  const uid = session?.user.id;
+  // Now and then: "Would you use Golf Log for more than golf?" (never a pop-up)
+  const [poll, setPoll] = useState<{ previous: Vote | null } | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    checkPoll(uid).then((r) => setPoll(r.ask ? { previous: r.previous } : null)).catch(() => {});
+  }, [uid]);
   const latest = [...mine].sort((a, b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''))[0];
   const first = (profile?.name || '').split(' ')[0];
 
@@ -22,7 +33,7 @@ export default function Home() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 28, gap: 22, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         <View>
           {first ? <T kind="soft" style={{ fontSize: 17 }}>Hi, {first}</T> : null}
-          <T kind="title" style={{ marginTop: 2 }}>{LABELS.newEntryTitle}</T>
+          <T kind="title" style={{ marginTop: 2 }}>{lifeEvents ? LABELS.newEntryTitle : LABELS.golfOnlyTitle}</T>
           {syncText ? <T kind="soft" style={{ marginTop: 6 }}>{syncText}</T> : null}
         </View>
 
@@ -42,12 +53,16 @@ export default function Home() {
             <T style={{ fontFamily: fonts.title, fontSize: 22, lineHeight: 27, color: c.onGreen }}>{LABELS.myTab}</T>
             <T style={{ color: c.onGreen, fontSize: 15, opacity: 0.9 }} numberOfLines={1}>
               {latest
-                ? `${mine.length} entr${mine.length === 1 ? 'y' : 'ies'} · last: ${entryName(latest)}, ${fmtDate(latest.date)}`
+                ? `${mine.length} ${lifeEvents ? `entr${mine.length === 1 ? 'y' : 'ies'}` : `round${mine.length === 1 ? '' : 's'}`} · last: ${entryName(latest)}, ${fmtDate(latest.date)}`
                 : 'Everything you log shows up here'}
             </T>
           </View>
           <Ionicons name="chevron-forward" size={22} color={c.onGreen} />
         </Pressable>
+
+        {poll && uid ? (
+          <PollCard uid={uid} previous={poll.previous} onNotNow={() => { notNow(uid); setPoll(null); }} />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

@@ -57,3 +57,10 @@ end;
 $$;
 revoke execute on function public.interest_summary() from public, anon;
 grant execute on function public.interest_summary() to authenticated;
+
+-- ============ Keep the free project awake ============
+-- Supabase pauses free projects after a week with little database activity.
+-- cron-job.org calls this once a day (see README: "Keeping Supabase awake"). It only returns the time.
+create or replace function public.ping()
+returns timestamptz language sql stable as $$ select now() $$;
+grant execute on function public.ping() to anon, authenticated;

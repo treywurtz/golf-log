@@ -6,6 +6,7 @@ export const LABELS = {
   myTab: 'My Log',
   feedTab: 'Friends’ Feed',
   friendsTab: 'Friends',
+  golfOnlyTitle: 'Played a round?',
   newEntryTitle: 'What are you tracking today?',
   golf: 'Golf round',
   golfPlural: 'Golf',

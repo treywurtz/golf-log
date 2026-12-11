@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +16,7 @@ import { clean, Photo } from '@/lib/types';
 export default function EventScreen() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { mine, profile, photosOf, saveEntry, deleteEntry, newId } = useStore();
+  const { mine, profile, photosOf, saveEntry, deleteEntry, newId, lifeEvents } = useStore();
   const old = id ? mine.find((r) => r.id === id) : undefined;
   const [entryId] = useState(() => old?.id ?? newId());
 
@@ -55,6 +55,7 @@ export default function EventScreen() {
     confirm('Delete this life event?', `“${old.title}” and its photos will be removed from your log.`, 'Delete', () => { deleteEntry(old.id); router.back(); });
   };
 
+  if (!lifeEvents) return <Redirect href="/mylog" />; // golf only for now
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
       <FormHeader title={old ? 'Edit life event' : 'Log a life event'} onSave={save} />

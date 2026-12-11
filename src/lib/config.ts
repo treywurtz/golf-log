@@ -15,3 +15,8 @@ export const AD_UNIT_IOS = '';
 // The product ID you create in App Store Connect → your app → In-App Purchases (Non-Consumable).
 export const SUPPORTER_PRODUCT_ID = 'com.treygolflog.app.supporter';
 
+
+// "Would you use Golf Log for more than golf?" (the card on the opening screen)
+export const POLL_FIRST_AFTER_DAYS = 5;   // first asked on the 5th different day someone opens the app
+export const POLL_SNOOZE_DAYS = 30;       // "Not now": ask again a month later
+export const POLL_REASK_DAYS = 365;       // answered: ask again a year later (answers can change)

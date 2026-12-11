@@ -29,7 +29,7 @@ function defaultTitle(product: Product, first: string, people: string[]) {
 /** Posters and books made from your log, as a PDF. Free for now. */
 export default function Print() {
   const c = useColors();
-  const { mine, profile, photosOf, aiDesigns, printOrders, refreshSettings, session, newId } = useStore();
+  const { mine, profile, photosOf, aiDesigns, printOrders, refreshSettings, session, newId, lifeEvents } = useStore();
   const first = (profile?.name || '').trim().split(/\s+/)[0] || '';
 
   const [product, setProduct] = useState<Product>('poster');
@@ -202,7 +202,7 @@ export default function Print() {
 
         <View style={{ gap: 10 }}>
           <T kind="bold">What are you making?</T>
-          {(Object.keys(PRODUCTS) as Product[]).map((k) => {
+          {(Object.keys(PRODUCTS) as Product[]).filter((k) => k !== 'yearbook' || lifeEvents).map((k) => {
             const on = product === k;
             return (
               <Pressable key={k} onPress={() => { setProduct(k); setDone(''); setError(''); setPeople([]); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PRODUCTS[k].name}>

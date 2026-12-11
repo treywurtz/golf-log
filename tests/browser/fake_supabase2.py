@@ -56,6 +56,8 @@ class Fake:
         self.ai_used = {}
         self.ai_requests = []
         self.print_orders_on = False
+        self.life_events = False
+        self.votes = {}
         self.products = [{'key': 'poster-large', 'name': 'Poster, 24 × 18 in', 'kind': 'poster', 'price_cents': 4500, 'bleed_mm': 4, 'active': True},
                          {'key': 'poster-medium', 'name': 'Poster, 16 × 12 in', 'kind': 'poster', 'price_cents': 3200, 'bleed_mm': 4, 'active': False}]
         self.orders = []
@@ -245,8 +247,35 @@ class Fake:
                 self.photos = [p for p in self.photos if p['id'] not in ids]
                 return 204, None
         if path == '/rest/v1/app_settings':
-            row = {'id': 1, 'ads_enabled': self.ads_enabled, 'ai_designs': self.ai_designs, 'print_orders': self.print_orders_on}
+            row = {'id': 1, 'ads_enabled': self.ads_enabled, 'ai_designs': self.ai_designs, 'print_orders': self.print_orders_on, 'life_events': self.life_events}
             return 200, (row if 'vnd.pgrst.object' in headers.get('accept', '') else [row])
+        if path == '/rest/v1/rpc/set_life_events':
+            if uid not in self.owners:
+                return 400, {'message': 'Only the app owner can change this'}
+            self.life_events = bool(body['p_on'])
+            return 200, self.life_events
+        if path == '/rest/v1/interest_votes':
+            if method == 'GET':
+                v = self.votes.get(uid)
+                if 'vnd.pgrst.object' in headers.get('accept', ''):
+                    return (200, v) if v else (406, {'message': 'no rows'})
+                return 200, [v] if v else []
+            if method == 'POST':
+                rows = body if isinstance(body, list) else [body]
+                for r in rows:
+                    if r.get('user_id') != uid:
+                        return 403, {'message': 'new row violates row-level security policy'}
+                    self.votes[uid] = {k: r.get(k) for k in ('life', 'sports', 'other', 'just_golf', 'updated_at')}
+                return 201, None
+        if path == '/rest/v1/rpc/interest_summary':
+            if uid not in self.owners:
+                return 400, {'message': 'Only the app owner can see this'}
+            vs = list(self.votes.values())
+            sports = {}
+            for v in vs:
+                for x in v.get('sports') or []: sports[x] = sports.get(x, 0) + 1
+            return 200, {'people': len(vs), 'life': sum(1 for v in vs if v.get('life')), 'just_golf': sum(1 for v in vs if v.get('just_golf')),
+                         'sports': dict(sorted(sports.items(), key=lambda kv: -kv[1])), 'other': [v['other'] for v in vs if v.get('other')]}
         if path == '/rest/v1/rpc/set_ai_designs':
             if uid not in self.owners:
                 return 400, {'message': 'Only the app owner can change this'}

@@ -1,9 +1,9 @@
 # Golf Log: handoff to a new Claude account
 
-Upload this file and `golf-log-iphone-app.zip` to a new Claude Project, then say:
-"Read HANDOFF.md and pick up where we left off."
+The code is on GitHub at **treywurtz/golf-log** (connect it in the new Claude account), or upload
+`golf-log-iphone-app.zip`. Then say: "Read HANDOFF.md and pick up where we left off."
 
-Last updated: December 9, 2026 (late night).
+Last updated: December 11, 2026.
 
 ---
 
@@ -14,26 +14,43 @@ the course, who he played with, the score. Trey made him a poster and a book fro
 This app lets Trey (and later anyone) keep the same kind of record.
 
 - **Golf rounds:** course (GPS finds nearby courses), city/state, who you played with, front/back/total, a note, photos.
-- **Life events:** what happened, date, who was there, where, a note, photos.
+- **Life events:** what happened, date, who was there, where, a note, photos. **Built, but switched off: golf only for now.**
 - **Friends:** see what each friend chooses to share.
 - **Posters & books:** turn your log into a print-ready PDF; design your own look with AI; order a printed poster.
-- **Reminders:** daily, weekly or monthly nudges to log golf and life events.
+- **Reminders:** daily, weekly or monthly nudges. These only work in an App Store app, so the website hides them.
 
-**Goal:** a real Apple App Store app, live by **March/April 2027** (when Trey golfs outside again).
-It will be published through a friend's Apple Developer account. Trey is added as App Manager.
+**Goal (changed Dec 11):** a **website pinned to the iPhone home screen**, ready by **March/April 2027**
+(when Trey golfs outside again). **No App Store app unless it gets really popular.** That saves the $99/year
+and Apple review. The App Store steps are kept in the README for later; the friend's developer account isn't needed now.
+
+**Hosting (Dec 11): the same services as Trey's family-calendar website.**
+- **GitHub:** treywurtz/golf-log holds the code.
+- **Render:** a free static site that never sleeps. `render.yaml` holds its settings.
+- **Supabase:** stays as the database, logins and photo storage. Not Turso: Turso has no logins or file storage, so switching would mean rebuilding those.
+- **Brevo:** sends the forgot-password emails, as Supabase's custom SMTP.
+- **cron-job.org:** calls `ping()` daily so free Supabase doesn't pause.
+- **Gmail:** the contact address.
+- Steps are in the README under "Putting it online".
 
 ## Decisions already made (don't reopen these without asking Trey)
 
 **Screens**
-- The app **opens to "What are you tracking today?"** with three buttons: Golf round, Life event, My Log.
+- **Golf only (Dec 11):** the app opens to **"Played a round?"** with Golf round and My Log.
+  - With life events switched on, it's "What are you tracking today?" with Golf round, Life event and My Log (the earlier 3-button design).
 - Tabs: Track · My Log · Friends' Feed · Friends.
 - **"My Log" is a placeholder name.** Trey dislikes it ("could have a hidden meaning") and wants to rename it.
   Every name the app shows lives in `src/lib/labels.ts`.
 - The app name is undecided. Trey likes "Fairway …" names. "Fairway Diary" felt too soft.
 
-**Launch scope:** golf and life events, both with photos. Nothing else.
-- Summer: reminders.
-- After that: more sports, then custom trackers.
+**Launch scope (changed Dec 11): golf only, with photos.**
+- Life events wait behind the owner switch **Life events**.
+- The app asks people what else they'd log:
+  - A card on the opening screen (never a pop-up) asks "Would you use Golf Log for more than golf?"
+  - Choices: life events, a list of sports, something else, or "just golf".
+  - First asked on the 5th day someone uses it. "Not now" brings it back in 30 days; after an answer it comes back in a year.
+  - Anyone can answer any time from Friends.
+  - Trey sees totals in Owner settings → What people want next.
+- Those answers decide what's next: life events, other sports, or custom trackers.
 
 **Friends are mutual only.** One person sends a request and the other accepts before either sees anything.
 No one-way follow like Instagram. Trey was explicit about this.
@@ -71,6 +88,9 @@ No one-way follow like Instagram. Trey was explicit about this.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 - **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 
+**Offline mode (Dec 11):** the pinned website keeps a copy of itself on the phone and opens with no signal.
+Rounds made offline are sent when there's signal.
+
 **Built the night of December 9 (Trey asked for every held-off idea except other sports). All switched OFF:**
 - **AI-designed looks.** The person describes a style; Claude Haiku fills in a recipe of colours and type (about $0.0005 a design); the app draws it.
   - Only the description is sent. Limit 10 a day each; up to 20 saved looks each.
@@ -80,7 +100,7 @@ No one-way follow like Instagram. Trey was explicit about this.
   - Paid orders that fail show up in Owner settings.
   - Owner switch: Order prints. Needs Stripe and Gelato accounts (README: Ordering printed posters).
   - **Books aren't orderable yet.** Pick a Gelato photo-book product first, then size the book layout to it.
-- **Reminders.** Golf and life events each off, daily, weekly or monthly, at a chosen time. iPhone only, set on the phone.
+- **Reminders.** Golf and life events each off, daily, weekly or monthly, at a chosen time. **App Store app only**, so the website hides them.
 - **Not built, on purpose:** other sports and custom trackers. They'd break the 3-button opening screen and the April scope.
 
 ## How it's built
@@ -92,8 +112,8 @@ No one-way follow like Instagram. Trey was explicit about this.
   - `APP_STORE.md` has the store listing text and the privacy answers.
 - **Checks passed December 9:**
   - Type check and lint are clean.
-  - An 88-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, and account deletion.
-  - Unit tests pass for the AI designer (18), ordering and payments (33) and reminders (13), using stand-ins for the AI, Stripe and Gelato.
+  - A 110-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, offline mode, golf-only mode, the "more than golf?" question, and account deletion.
+  - Unit tests pass for the AI designer (18), ordering and payments (33) and reminders (13), the question's timing (10), using stand-ins for the AI, Stripe and Gelato.
   - The database rules for all 5 scripts were tested on a local copy of the database.
   - All of these tests are in `tests/` in the zip.
 - **Not tested yet:**
@@ -108,29 +128,26 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 `src/lib/config.ts`; that key is meant to be public. **Never paste the secret key (`sb_secret_…`) into a chat.**
 
 **Moving to personal accounts.** Trey decided on December 9 to move this off his work Claude account. Use a personal email for each:
-- **Claude:** a new Project with this file and the app zip.
+- **Claude:** a new Project. Connect GitHub (treywurtz/golf-log) or upload the app zip.
 - **Supabase:**
   - If the current project was made with a work email, make a new one now, while it's nearly empty.
-  - Run the 5 scripts in `supabase/` in order. Then run the owner line at the bottom of script 3 with Trey's email.
+  - Run the 6 scripts in `supabase/` in order. Then run the owner line at the bottom of script 3 with Trey's email.
   - Put the new project URL and publishable key in `src/lib/config.ts`.
   - In Authentication, turn "Confirm email" off and make sure "Allow new users to sign up" is on.
   - Set the Site URL to the website address once it's live.
-- **Netlify** (the website) and **Expo** (app builds).
+- **Render** (the website, from GitHub), **Brevo** (reset emails), **cron-job.org** (keep Supabase awake). Trey already has these accounts from the family calendar.
 - **When those features get turned on:** **Anthropic API** (AI designs), **Stripe** and **Gelato** (prints), **AdMob** (ads).
 - **The Supabase CLI** is needed to deploy the server functions in `supabase/functions/`.
 - **Also check:** Trey's job agreement for side-project or invention clauses before the app makes money. Claude isn't a lawyer.
 
 ## Still waiting on Trey
 
-1. Personal Supabase project (see above), with scripts 1–5 run and Trey made the owner.
-2. Deploy the website (`golf-log-website.zip`) to Netlify. Then set the Site URL in Supabase.
-3. First real sign-up, plus a test with a photo and a poster.
-4. App name, a replacement for "My Log", and a contact email for the privacy and support pages (they say `CONTACT_EMAIL`).
-5. An Expo account.
-6. From the friend: an App Store Connect invite (App Manager) and the first build signed into his Apple account.
-   Agree with him on who receives purchase money, or plan to transfer the app later.
-7. A demo account for Apple's reviewer.
-8. Whenever he wants them on:
+1. Personal Supabase project (see above), with scripts 1–6 run and Trey made the owner.
+2. Render: New → Blueprint → golf-log. Then set the Site URL in Supabase to the Render address.
+3. Brevo as Supabase's email sender; a daily cron-job.org call to `ping()` (README: Putting it online).
+4. On the iPhone: open the address in Safari → Share → Add to Home Screen. First real sign-up, a round with a photo, a poster, and a check with Airplane Mode on.
+5. App name, a replacement for "My Log", and a contact email for the privacy and support pages (they say `CONTACT_EMAIL`). The calendar's Gmail could work, or a new one for Golf Log.
+6. Whenever he wants them on:
    - Anthropic key → AI designs.
    - Stripe, Gelato and poster prices → ordering prints.
    - Which Gelato photo book to offer → books for sale.

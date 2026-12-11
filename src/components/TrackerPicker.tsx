@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { T } from '@/components/ui';
 import { LABELS } from '@/lib/labels';
+import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 
 // What can be tracked. New sports slot in here later.
@@ -14,9 +15,10 @@ export const TRACKERS = [
 /** The big choices: one tap opens that form. `replace` swaps the current screen (used from a pop-up). */
 export function TrackerPicker({ replace }: { replace?: boolean }) {
   const c = useColors();
+  const { lifeEvents } = useStore();
   return (
     <View style={{ gap: 14 }}>
-      {TRACKERS.map((t) => (
+      {TRACKERS.filter((t) => t.kind === 'golf' || lifeEvents).map((t) => (
         <Pressable
           key={t.kind}
           accessibilityRole="button"

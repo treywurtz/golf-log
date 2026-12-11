@@ -1,15 +1,18 @@
-# Golf Log — iPhone app (and website)
+# Golf Log
 
-The App Store version of Golf Log: golf rounds and life events, with photos,
-friends and per-entry sharing. The same code builds the **website** (see
-"The website" below), so there's one app to keep up, not two.
+A logbook for your golf rounds: the course (found by GPS), who you played with, the score, a note and
+photos, plus friends, posters and books. It's a **website you pin to your iPhone's home screen**, where it
+opens full screen like an app and **works with no signal** (offline mode). Life events are built but
+switched off for now: Golf Log is golf only, and asks people now and then what else they'd log.
+
+The same code can also become an App Store app later, if it ever needs to (sections 1–3 near the end).
 
 Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 
 | Screen | File |
 |---|---|
 | Sign in / create account / reset password | `src/app/sign-in.tsx` |
-| Opening screen: "What are you tracking today?" + My Log button | `src/app/(tabs)/index.tsx` |
+| Opening screen: "Played a round?" (or "What are you tracking today?" with life events on), My Log, the question card | `src/app/(tabs)/index.tsx` |
 | My Log (golf + life events, filter, stats, search) | `src/app/(tabs)/mylog.tsx` |
 | Friends' Feed (filter by friend) | `src/app/(tabs)/feed.tsx` |
 | Friends (code, requests, sharing settings, account) | `src/app/(tabs)/friends.tsx` |
@@ -18,6 +21,7 @@ Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 | Log / edit a life event (photos) | `src/app/event.tsx` |
 | Full-screen photos | `src/app/photo.tsx` |
 | Posters & books, AI looks, ordering prints (from My Log) | `src/app/print.tsx` |
+| "Would you use Golf Log for more than golf?" (from Friends) | `src/app/more.tsx` |
 
 **Renaming things:** every name the app shows for itself and its tabs
 ("My Log" is a placeholder) is in `src/lib/labels.ts`. The home-screen name
@@ -41,11 +45,15 @@ Run these in Supabase → SQL Editor, in order, once each (all are safe to run a
 4. `supabase/4-ai-designs.sql` — saved looks, the 10-a-day limit, and the **AI designs** switch (starts **off**).
 5. `supabase/5-print-orders.sql` — products and prices, orders, the private `prints` bucket, and the
    **Order prints** switch (starts **off**).
+6. `supabase/6-golf-first.sql` — the **Life events** switch (starts **off**: golf only), the answers to
+   "more than golf?", and `ping()` for keeping the free project awake.
 
 Every switch is in the app under Friends → **Owner settings**, which only owners see. Nothing new is
 on until you turn it on, and nothing in 4 or 5 does anything until its keys are set up (below).
 
-## Ads and the Supporter purchase (ready, switched off)
+## Ads and the Supporter purchase (ready, switched off; App Store app only)
+
+These use Apple and Google phone-app tools, so they only work in the App Store app, not on the website.
 
 - **Where ads show:** only in the iPhone app, only in My Log, only once you scroll: a small
   banner just above the tab bar with an "Ad · Remove ads" link. Never on the opening screen, the
@@ -162,30 +170,81 @@ Check Gelato's price for each product before setting yours.
 What's missing is a book layout that matches one of Gelato's photo-book sizes and page counts.
 Pick the book product in Gelato first, then the book PDF can be sized to it.
 
+## Golf only, and asking what's next
+
+With **Owner settings → Life events** off (the start), life events are hidden everywhere: the opening screen
+shows just Golf round and My Log, "Log something" goes straight to the golf form, and the yearbook, life
+sharing and life reminders are hidden. Nothing is deleted; switching it on brings it all back at once.
+
+**The question:** a card on the opening screen (never a pop-up) asks "Would you use Golf Log for more than
+golf?": life events, a list of sports, "something else", or "just golf, thanks".
+- First asked on the **5th different day** someone opens the app.
+- **Not now:** asked again **30 days** later. **Answered:** asked again **a year** later, with their answer filled in.
+- Anyone can answer or change their answer any time: Friends → **Tell us what you'd log**.
+- You see the totals (counts only, never who said what) in Owner settings → **What people want next**.
+- Change the timing in `src/lib/config.ts` (`POLL_...`) or the sports list in `src/lib/pollPlan.ts`.
+
 ## Reminders
 
 Friends → **Reminders**: one for golf and one for life events, each off, daily, weekly (pick the day)
 or monthly (1st, 15th or 28th), at 8 am, noon, 6 pm or 8 pm. They're set on the phone itself
 (`src/lib/reminders.ts`, expo-notifications), so no server is involved and nothing leaves the phone.
-Tapping one opens the right form. The website says reminders are in the iPhone app.
+Tapping one opens the right form. **The website doesn't show reminders**: a pinned website can't schedule
+them on its own. (iPhones can show notifications from pinned websites, but that needs a small server
+piece; not built.)
 
-## The website
+## Putting it online (GitHub + Render, like the family calendar)
 
-`npx expo export --platform web` builds the website into `dist/`. It includes
-the privacy and help pages (`public/privacy.html`, `public/support.html`) and
-can be added to an iPhone home screen. Drag the `dist` folder onto Netlify.
+The code lives on GitHub at **treywurtz/golf-log**. Render builds and hosts it as a free **static site**,
+which never sleeps (unlike Render's free web services), so there's no wake-up wait. Every change pushed
+to GitHub goes live by itself a couple of minutes later. The settings are in `render.yaml`.
+
+**One-time setup on Render:**
+1. render.com → **New** → **Blueprint** → pick the **golf-log** repository → **Apply**.
+   (Or New → Static Site: build command `npm ci && npm run build:web`, publish directory `dist`,
+   and a rewrite rule from `/*` to `/index.html`.)
+2. When the first build finishes, Render shows the address, like `https://golf-log.onrender.com`.
+
+**Then in Supabase** (Authentication → URL Configuration): set **Site URL** to that address, and add it
+under Redirect URLs. That's where "forgot password" emails send people.
+
+**Forgot-password emails through Brevo** (Supabase's own email service only sends a few an hour):
+Supabase → Authentication → Emails → **SMTP Settings** → turn on custom SMTP:
+- Host `smtp-relay.brevo.com`, port `587`
+- Username and password: Brevo → **SMTP & API** → SMTP tab (the SMTP login and an SMTP key)
+- Sender email: the Gmail you use for this (verified as a sender in Brevo), sender name `Golf Log`
+
+**Keeping Supabase awake with cron-job.org** (free Supabase projects pause after a week with little use):
+make a daily job that calls
+`https://<your project>.supabase.co/rest/v1/rpc/ping`
+with the request header `apikey: <your publishable key>` (the one in `src/lib/config.ts`). Script 6 adds `ping()`.
+
+**On the iPhone:** open the address in Safari → Share → **Add to Home Screen**. It opens full screen with
+the Golf Log icon.
+
+**Building it yourself** (Render does this for you): `npm run build:web` makes the website in `dist/`,
+including offline mode. It includes the privacy, help and "order done" pages from `public/`.
+
+### Offline mode
+
+The first time someone opens the site with signal, their phone keeps a copy of the whole app (about 5 MB).
+After that it opens even with no signal at the course: rounds and photos are saved on the phone and sent
+when there's signal again. Opening the app tries the internet for 3 seconds to get the newest version,
+then uses the copy on the phone.
+- `scripts/make-offline.js` lists every file of the build in `dist/sw.js` (the offline helper) after each build.
+- `scripts/sw-template.js` is how the offline helper behaves.
+- `public/index.html` is the website's start page: home-screen name, icon and full-screen settings.
+
+## Later, only if it takes off: the App Store app
+
+The same code builds a real iPhone app (and the pieces that only work there: reminders, ads, the Supporter
+purchase). It costs $99 a year for an Apple Developer account. The steps below are kept for then.
 
 ---
 
 ## 1. Try it on your iPhone
 
-**Quickest: the preview website (no computer setup, no Apple account).**
-The `golf-log-app-preview` folder is this same app built as a website.
-Drag it onto Netlify Drop (app.netlify.com/drop) as its own site, then open
-the address in Safari on your iPhone. It's the real screens talking to the
-real Supabase, so accounts you make there are real. A few things look a
-little different from the true iPhone app (the date is a text box instead
-of the iOS date wheel, and pop-up confirmations are browser boxes).
+**Quickest: the website** (see "Putting it online"). It's the same screens and the same Supabase.
 
 **Expo Go (needs a computer with Node.js from nodejs.org).**
 This project uses Expo SDK 58. Expo Go in the App Store only opens projects
@@ -260,7 +319,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: an 88-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: a 110-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.
