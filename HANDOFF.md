@@ -35,9 +35,9 @@ and Apple review. The App Store steps are kept in the README for later; the frie
 ## Decisions already made (don't reopen these without asking Trey)
 
 **Screens**
-- **Golf only (Dec 11):** the app opens to **"Played a round?"** with Golf round and My Log.
-  - With life events switched on, it's "What are you tracking today?" with Golf round, Life event and My Log (the earlier 3-button design).
-- Tabs: Track · My Log · Friends' Feed · Friends.
+- **Golf only (Dec 11):** the app opens to **"Played a round?"** with Golf round and Folio.
+  - With life events switched on, it's "What are you tracking today?" with Golf round, Life event and Folio (the earlier 3-button design).
+- Tabs: Track · Folio · Friends' Feed · Friends.
 - **Name (Dec 11): Fairway Folio.** The tab that was "My Log" is now **Folio**. Every name the app shows lives in `src/lib/labels.ts`.
   - On the home screen the name may show shortened under the icon. If Trey wants it to fit, change `apple-mobile-web-app-title` in `public/index.html` and `short_name` in `public/manifest.json` to "Folio".
   - Posters still default to "Trey's Golf Log" as their title, since that describes the poster, not the app.
@@ -67,7 +67,7 @@ No one-way follow like Instagram. Trey was explicit about this.
 
 **Ads and Supporter (built, ads switched OFF)**
 - Ads:
-  - A small banner above the tab bar in My Log, shown only after scrolling.
+  - A small banner above the tab bar in Folio, shown only after scrolling.
   - Never a pop-up, never on the opening screen.
   - Non-personalized, so there's no Apple tracking prompt.
 - Trey turns ads on from Friends → Owner settings → Show ads. He'll only do this once usage forces the $25/month Supabase plan.

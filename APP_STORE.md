@@ -117,7 +117,7 @@ At least one set is required for iPhone, in the size App Store Connect's
 media manager asks for. Once the app runs in TestFlight, take these on your
 phone (or I can produce them at the exact size from the app):
 
-1. My Log with rounds, life events and photos
+1. Folio with rounds, life events and photos
 2. "What are you tracking today?"
 3. Log a round, with "Playing [course] today?" and photos
 4. A life event with photos

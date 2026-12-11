@@ -12,15 +12,15 @@ Built with Expo (SDK 58) and Expo Router. Screens live in `src/app/`:
 | Screen | File |
 |---|---|
 | Sign in / create account / reset password | `src/app/sign-in.tsx` |
-| Opening screen: "Played a round?" (or "What are you tracking today?" with life events on), My Log, the question card | `src/app/(tabs)/index.tsx` |
+| Opening screen: "Played a round?" (or "What are you tracking today?" with life events on), Folio, the question card | `src/app/(tabs)/index.tsx` |
 | Folio, your log (golf + life events, filter, stats, search) | `src/app/(tabs)/mylog.tsx` |
 | Friends' Feed (filter by friend) | `src/app/(tabs)/feed.tsx` |
 | Friends (code, requests, sharing settings, account) | `src/app/(tabs)/friends.tsx` |
-| "What are you tracking today?" (pop-up from My Log) | `src/app/new.tsx` |
+| "What are you tracking today?" (pop-up from Folio) | `src/app/new.tsx` |
 | Log / edit a round (GPS courses, scores, photos) | `src/app/round.tsx` |
 | Log / edit a life event (photos) | `src/app/event.tsx` |
 | Full-screen photos | `src/app/photo.tsx` |
-| Posters & books, AI looks, ordering prints (from My Log) | `src/app/print.tsx` |
+| Posters & books, AI looks, ordering prints (from Folio) | `src/app/print.tsx` |
 | "Would you use Fairway Folio for more than golf?" (from Friends) | `src/app/more.tsx` |
 
 **Renaming things:** every name the app shows for itself and its tabs (Fairway Folio; the Folio tab)
@@ -55,7 +55,7 @@ on until you turn it on, and nothing in 4 or 5 does anything until its keys are 
 
 These use Apple and Google phone-app tools, so they only work in the App Store app, not on the website.
 
-- **Where ads show:** only in the iPhone app, only in My Log, only once you scroll: a small
+- **Where ads show:** only in the iPhone app, only in Folio, only once you scroll: a small
   banner just above the tab bar with an "Ad · Remove ads" link. Never on the opening screen, the
   forms, the photo viewer, the website, or for Supporters. Non-personalized only, so the app
   never shows Apple's "Allow tracking?" pop-up.
