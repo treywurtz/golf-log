@@ -406,9 +406,17 @@ export async function makeOriginalBook(t: Template, o: PrintOptions, input: Prin
     statRow(items, b.y + 2, 21, 14);
     b.y += 56;
 
-    // The last thing written that season, like the note Grandpa wrote at the end of each year.
-    const lastNote = o.notes ? [...rs].reverse().find((r) => (r.note || '').trim().length >= 25) : undefined;
-    if (lastNote) {
+    // Their own summary of the season, like the note Grandpa wrote at the end of each year.
+    // With no summary, the last note of the season stands in for it.
+    const summary = o.notes ? (input.seasons?.[year] || '').trim() : '';
+    const lastNote = o.notes && !summary ? [...rs].reverse().find((r) => (r.note || '').trim().length >= 25) : undefined;
+    if (summary) {
+      // a summary is printed whole; a very long one may carry on below the box
+      const lines = p.wrap(`“${summary}”`, f.italic, 11.2, CW - 64);
+      const fits = Math.max(3, Math.floor((BOTTOM - b.y - 200) / 14));
+      const text = lines.length <= fits ? summary : lines.slice(0, fits).join(' ').replace(/^“/, '').replace(/\s*\S*$/, '') + '…';
+      b.y += quote('YOUR OWN NOTE AT THE END OF THE SEASON', text, '', L + 22, b.y, CW - 44) + 18;
+    } else if (lastNote) {
       const txt = (lastNote.note || '').trim();
       const short = txt.length > 300 ? txt.slice(0, txt.lastIndexOf(' ', 295)) + '…' : txt;
       b.y += quote('THE LAST NOTE OF THE SEASON', short, monthDayLong(lastNote.date), L + 22, b.y, CW - 44) + 18;

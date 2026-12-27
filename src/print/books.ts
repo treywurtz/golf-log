@@ -189,6 +189,17 @@ export async function makeGolfBook(t: Template, o: PrintOptions, input: PrintInp
     if (ys.avg != null) bits.push(`average ${fmt1(ys.avg)}`);
     if (ys.best != null) bits.push(`best ${ys.best}`);
     chapter(f, year, `${bits.join('  ·  ')}\n${ys.courses.map((c) => c.name).join(', ')}`);
+    // their own summary of the season, if they wrote one
+    const summary = o.notes ? (input.seasons?.[year] || '').trim() : '';
+    if (summary) {
+      const lines = p.wrap(`“${summary}”`, p.f.italic, 12, CW - 20);
+      for (const ln of lines) {
+        f.need(17);
+        p.rect(L, f.y, 2.5, 16.6, t.accent); // a bar down the side, a piece per line so it follows onto a new page
+        f.y += p.text(ln, L + 14, f.y + 1, { font: p.f.italic, size: 12, lineGap: 0.15 }) + 2;
+      }
+      f.y += 20;
+    }
 
     for (const r of rs) {
       const pics = o.photos ? input.photosOf(r.id).slice(0, 3) : [];

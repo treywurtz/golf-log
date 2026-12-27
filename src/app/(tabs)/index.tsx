@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PollCard } from '@/components/PollCard';
+import { SeasonAskCard } from '@/components/SeasonSummary';
 import { TrackerPicker } from '@/components/TrackerPicker';
 import { T } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import { LABELS } from '@/lib/labels';
 import { checkPoll, notNow, type Vote } from '@/lib/poll';
+import { useSeasons } from '@/lib/seasons';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 import { entryName } from '@/lib/types';
@@ -25,6 +27,10 @@ export default function Home() {
     if (!uid) return;
     checkPoll(uid).then((r) => setPoll(r.ask ? { previous: r.previous } : null)).catch(() => {});
   }, [uid]);
+  // November through February: "How was your golf season?"
+  const { askYear } = useSeasons();
+  const [savedYear, setSavedYear] = useState<number | null>(null); // keeps the "Saved" message up after saving
+  const askedYear = askYear ?? savedYear;
   const latest = [...mine].sort((a, b) => b.date.localeCompare(a.date) || (b.created_at || '').localeCompare(a.created_at || ''))[0];
   const first = (profile?.name || '').split(' ')[0];
 
@@ -60,7 +66,9 @@ export default function Home() {
           <Ionicons name="chevron-forward" size={22} color={c.onGreen} />
         </Pressable>
 
-        {poll && uid ? (
+        {askedYear ? <SeasonAskCard key={askedYear} year={askedYear} onSaved={() => setSavedYear(askedYear)} onHide={() => setSavedYear(null)} /> : null}
+
+        {poll && uid && !askedYear ? (
           <PollCard uid={uid} previous={poll.previous} onNotNow={() => { notNow(uid); setPoll(null); }} />
         ) : null}
       </ScrollView>

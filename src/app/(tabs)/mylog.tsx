@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AdBanner } from '@/components/AdBanner';
 import { bySeason, EntryRow } from '@/components/EntryRow';
 import { Button, Chip, Field, Rule, T } from '@/components/ui';
 import { avg } from '@/lib/format';
 import { LABELS } from '@/lib/labels';
+import { useSeasons } from '@/lib/seasons';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import type { Kind } from '@/lib/types';
@@ -18,6 +19,7 @@ export default function MyLog() {
   const { mine: all, syncText, refreshMine, showAds, lifeEvents } = useStore();
   // Golf only (life events switched off): life events stay saved but aren't shown.
   const mine = useMemo(() => (lifeEvents ? all : all.filter((r) => r.kind === 'golf')), [all, lifeEvents]);
+  const { summaries } = useSeasons();
   const [scrolled, setScrolled] = useState(false); // the ad only appears once you scroll
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -92,15 +94,34 @@ export default function MyLog() {
             ) : null}
           </View>
         }
-        renderSectionHeader={({ section }) => (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: c.ink }}>
-            <T kind="h2">{section.title}</T>
-            <T kind="soft">
-              {section.data.length} entr{section.data.length === 1 ? 'y' : 'ies'}
-              {section.scores.length ? ` · golf avg ${avg(section.scores)} · best ${section.best}` : ''}
-            </T>
-          </View>
-        )}
+        renderSectionHeader={({ section }) => {
+          const yr = Number(section.title);
+          const summary = summaries[yr];
+          const golfed = section.data.some((r) => r.kind === 'golf');
+          const write = () => router.push({ pathname: '/season', params: { year: section.title } });
+          return (
+            <View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 22, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: c.ink }}>
+                <T kind="h2">{section.title}</T>
+                <T kind="soft">
+                  {section.data.length} entr{section.data.length === 1 ? 'y' : 'ies'}
+                  {section.scores.length ? ` · golf avg ${avg(section.scores)} · best ${section.best}` : ''}
+                </T>
+              </View>
+              {summary ? (
+                // the golfer's own summary of the season, like Grandpa's note at the end of each year
+                <Pressable onPress={write} accessibilityRole="button" accessibilityLabel={`Your ${section.title} season summary. Tap to change it.`}
+                  style={{ marginTop: 10, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: c.red, gap: 2 }}>
+                  <T kind="small" style={{ letterSpacing: 1 }}>YOUR {section.title} SEASON</T>
+                  <T kind="note" style={{ fontStyle: 'italic' }} numberOfLines={6}>“{summary}”</T>
+                  <T kind="soft" style={{ color: c.green, fontSize: 14 }}>Change</T>
+                </Pressable>
+              ) : golfed && !q ? (
+                <Button kind="link" small title={`Write a summary of your ${section.title} season`} onPress={write} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+              ) : null}
+            </View>
+          );
+        }}
         renderItem={({ item, section }) => (
           <EntryRow e={item} best={item.kind === 'golf' && !!item.total && item.total === section.best} onPress={() => open(item.id, item.kind)} />
         )}

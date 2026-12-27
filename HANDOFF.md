@@ -94,6 +94,11 @@ No one-way follow like Instagram. Trey was explicit about this.
 - **Hole-in-one switch** on the golf form (script 7). Shown on The Original and in the list.
 - **The Original golf book (Dec 27):** Grandpa's printed book as the first golf-book look (`src/print/originalBook.ts`),
   with a "note on the first page" field on the Posters & books screen. Checked against the printed book page by page.
+- **Season summaries (Dec 27, script 8):** "How was your <year> season?" on the home screen Nov 1–Feb 28
+  (Not now = 14 days; "Don't ask about <year>"). Any year can be written or changed from the Folio (route `/season`).
+  Private to the writer; kept on the phone and uploaded when online (`src/lib/seasons.tsx`, timing in `seasonPlan.ts`).
+  The Original book prints it as "Your own note at the end of the season" (the last round note stands in when there's
+  none); the other golf book prints it under each year's heading. The "more than golf?" question waits while it's up.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 - **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 
@@ -151,7 +156,7 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 
 ## Still waiting on Trey
 
-1. Personal Supabase project (see above), with scripts 1–7 run and Trey made the owner.
+1. Personal Supabase project (see above), with scripts 1–8 run and Trey made the owner.
 2. Render: New → Blueprint → golf-log. Then set the Site URL in Supabase to the Render address.
 3. Brevo as Supabase's email sender; a daily cron-job.org call to `ping()` (README: Putting it online).
 4. On the iPhone: open the address in Safari → Share → Add to Home Screen. First real sign-up, a round with a photo, a poster, and a check with Airplane Mode on.

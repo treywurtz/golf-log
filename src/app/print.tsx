@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Chip, confirm, Field, Rule, T, Toggle } from '@/components/ui';
+import { useSeasons } from '@/lib/seasons';
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 import {
@@ -31,6 +32,7 @@ function defaultTitle(product: Product, first: string, people: string[], origina
 export default function Print() {
   const c = useColors();
   const { mine, profile, photosOf, aiDesigns, printOrders, refreshSettings, session, newId, lifeEvents } = useStore();
+  const { summaries } = useSeasons();
   const first = (profile?.name || '').trim().split(/\s+/)[0] || '';
 
   const [product, setProduct] = useState<Product>('poster');
@@ -151,7 +153,7 @@ export default function Print() {
         feature: original ? featured ?? undefined : undefined,
         dedication: originalBook ? dedication.trim() || undefined : undefined,
       };
-      const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
+      const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy, seasons: summaries });
       const name = fileName(o.title);
       await deliver(pdf, name);
       setDone(Platform.OS === 'web' ? `Downloaded “${name}”.` : `“${name}” is ready.`);
@@ -172,7 +174,7 @@ export default function Print() {
         title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
         from: y0, to: y1, years: yearList, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap, bleedMm: Number(sale.bleed_mm) || 0,
       };
-      const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource });
+      const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, seasons: summaries });
       setOrderBusy('Opening the payment page…');
       const { url } = await placeOrder({ id: newId(), userId: session.user.id, product: sale.key, title: o.title, pdf, shipTo: ship });
       setOrdering(false);

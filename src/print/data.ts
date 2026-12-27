@@ -32,6 +32,8 @@ export type PrintInput = {
   photosOf: (entryId: string) => Photo[];
   getPhoto: PhotoSource;
   progress?: (text: string) => void;
+  /** The golfer's own summary of each season (year → text), written at the end of the year. */
+  seasons?: Record<number, string>;
 };
 
 export const yearOf = (e: Entry) => Number(e.date.slice(0, 4));

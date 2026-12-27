@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useReminderTaps } from '@/lib/reminders';
+import { SeasonsProvider } from '@/lib/seasons';
 import { StoreProvider, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
@@ -35,6 +36,7 @@ function Shell() {
         <Stack.Screen name="event" options={{ presentation: 'modal' }} />
         <Stack.Screen name="print" options={{ presentation: 'modal' }} />
         <Stack.Screen name="more" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="season" options={{ presentation: 'modal' }} />
         <Stack.Screen name="photo" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
     </>
@@ -45,7 +47,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <Shell />
+        <SeasonsProvider>
+          <Shell />
+        </SeasonsProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );

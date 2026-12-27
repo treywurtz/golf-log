@@ -2,7 +2,7 @@
 import io, json, os, subprocess, sys, time
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
-sys.path.insert(0, '/home/claude/test')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # the stand-in database next to this file
 from fake_supabase2 import Fake
 
 DIST = '/home/claude/golf-log-native/dist'
@@ -437,6 +437,53 @@ try:
         expect(pg.get_by_role('radio', name='Golf poster')).to_be_visible(timeout=8000)
         check('golf only: no yearbook', pg.get_by_role('radio', name='Yearbook').count() == 0)
         btn('Close').click(); pg.wait_for_timeout(600)
+
+        # ---- "How was your golf season?" (asked November through February) ----
+        today = pg.evaluate("(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1]; })()")
+        sy = today[0] if today[1] >= 11 else today[0] - 1 if today[1] <= 2 else None
+        if sy is None:
+            print('NOTE season question only shows Nov-Feb; skipped on this date')
+        else:
+            pg.reload(); pg.get_by_text('Track', exact=True).last.click()
+            q = pg.get_by_text(f'How was your {sy} season?')
+            expect(q).to_be_visible(timeout=10000)
+            check('season question on the home screen at the end of the year', True)
+            check('season question shows that year’s rounds', pg.get_by_text(f'round', exact=False).first.is_visible())
+            shot('18-season-ask')
+            check('poll waits while the season question is up', not pg.get_by_text('Would you use Fairway Folio for more than golf?').is_visible())
+            btn('Not now').click(); pg.wait_for_timeout(500)
+            st = json.loads(pg.evaluate(f"localStorage.getItem('golflog.seasonAsk.{me()}')") or '{}')
+            check('season Not now: hidden for two weeks', not q.is_visible() and bool(st.get('snoozedUntil')), str(st))
+            pg.evaluate(f"localStorage.removeItem('golflog.seasonAsk.{me()}')")
+            pg.reload(); pg.get_by_text('Track', exact=True).last.click()
+            expect(q).to_be_visible(timeout=10000)
+            pg.get_by_role('textbox', name=f'Your {sy} season').fill('Best year yet. Broke 80 at Test Hills and played every Saturday.')
+            btn('Save').click()
+            expect(pg.get_by_text(f'Your {sy} summary is in your Folio', exact=False)).to_be_visible(timeout=8000)
+            v = fake.seasons.get((me(), sy)) or {}
+            check('season summary saved online', v.get('summary', '').startswith('Best year yet'), str(v))
+            pg.get_by_text('Folio', exact=True).last.click(); pg.wait_for_timeout(800)
+            check('summary shows at the top of the year in the Folio', pg.get_by_text(f'YOUR {sy} SEASON').is_visible() and pg.get_by_text('Best year yet', exact=False).is_visible())
+            shot('19-season-folio')
+            pg.get_by_label(f'Your {sy} season summary. Tap to change it.').click()
+            box_ = pg.get_by_role('textbox', name=f'Your {sy} season')
+            expect(box_).to_be_visible(timeout=8000)
+            box_.fill('Best year yet. Broke 80 twice.')
+            btn('Save').click(); pg.wait_for_timeout(800)
+            v = fake.seasons.get((me(), sy)) or {}
+            check('summary can be changed', v.get('summary') == 'Best year yet. Broke 80 twice.', str(v))
+            check('back to the Folio after saving', pg.get_by_text('Best year yet. Broke 80 twice.', exact=False).is_visible())
+            other = [y for y in range(sy - 1, 2010, -1) if pg.get_by_role('button', name=f'Write a summary of your {y} season').count()]
+            check('other years can be written from the Folio', len(other) >= 1, str(other))
+            btn('Posters & books').click()
+            pg.get_by_role('radio', name='Golf book').click(); pg.get_by_role('radio', name='The Original').click(); pg.wait_for_timeout(300)
+            path, name = make('golfbook-season')
+            txt = ' '.join(x.extract_text() for x in PdfReader(path).pages)
+            check('the summary goes in the book', 'Broke 80 twice' in txt and 'END OF THE SEASON' in txt.replace('  ', ' '), txt[:300])
+            pg.get_by_role('radio', name='Golf poster').click()
+            btn('Close').click(); pg.wait_for_timeout(600)
+            pg.get_by_text('Track', exact=True).last.click(); pg.wait_for_timeout(800)
+            check('not asked again once written', not q.is_visible())
 
         # ---- "Would you use Fairway Folio for more than golf?" ----
         key = f'golflog.poll.{me()}'

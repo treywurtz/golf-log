@@ -58,6 +58,7 @@ class Fake:
         self.print_orders_on = False
         self.life_events = False
         self.votes = {}
+        self.seasons = {}       # (user_id, year) -> {year, summary, updated_at}
         self.products = [{'key': 'poster-large', 'name': 'Poster, 24 × 18 in', 'kind': 'poster', 'price_cents': 4500, 'bleed_mm': 4, 'active': True},
                          {'key': 'poster-medium', 'name': 'Poster, 16 × 12 in', 'kind': 'poster', 'price_cents': 3200, 'bleed_mm': 4, 'active': False}]
         self.orders = []
@@ -254,6 +255,24 @@ class Fake:
                 return 400, {'message': 'Only the app owner can change this'}
             self.life_events = bool(body['p_on'])
             return 200, self.life_events
+        if path == '/rest/v1/season_summaries':
+            if not uid:
+                return 401, {'message': 'not signed in'}
+            if method == 'GET':
+                return 200, [v for (u, _), v in sorted(self.seasons.items()) if u == uid]
+            if method == 'POST':
+                rows = body if isinstance(body, list) else [body]
+                for r in rows:
+                    if r.get('user_id') != uid:
+                        return 403, {'message': 'new row violates row-level security policy'}
+                    if not (r.get('summary') or '').strip():
+                        return 400, {'message': 'violates check constraint'}
+                    self.seasons[(uid, int(r['year']))] = {'year': int(r['year']), 'summary': r['summary'], 'updated_at': r.get('updated_at')}
+                return 201, None
+            if method == 'DELETE':
+                y = int(qs.get('year', ['eq.0'])[0].split('.', 1)[1])
+                self.seasons.pop((uid, y), None)
+                return 204, None
         if path == '/rest/v1/interest_votes':
             if method == 'GET':
                 v = self.votes.get(uid)
