@@ -1,7 +1,7 @@
 import fontkit from '@pdf-lib/fontkit';
 import { Asset } from 'expo-asset';
 import {
-  clip, endPath, PDFDocument, PDFFont, PDFImage, PDFPage,
+  clip, degrees, endPath, PDFDocument, setCharacterSpacing, PDFFont, PDFImage, PDFPage,
   popGraphicsState, pushGraphicsState, rectangle, rgb,
 } from 'pdf-lib';
 import { bytes } from '@/lib/photos';
@@ -10,13 +10,14 @@ import type { Template } from './templates';
 const FONT_FILES = {
   serifBold: require('@expo-google-fonts/lora/700Bold/Lora_700Bold.ttf'),
   serifItalic: require('@expo-google-fonts/lora/400Regular_Italic/Lora_400Regular_Italic.ttf'),
+  serif: require('@expo-google-fonts/lora/400Regular/Lora_400Regular.ttf'),
   condensed: require('@expo-google-fonts/oswald/600SemiBold/Oswald_600SemiBold.ttf'),
   display: require('@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf'),
   body: require('@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf'),
   bodyBold: require('@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf'),
 };
 
-export type Fonts = { title: PDFFont; italic: PDFFont; body: PDFFont; bold: PDFFont };
+export type Fonts = { title: PDFFont; italic: PDFFont; body: PDFFont; bold: PDFFont; serif: PDFFont; serifBold: PDFFont };
 
 async function fontBytes(mod: number) {
   const a = Asset.fromModule(mod);
@@ -56,8 +57,9 @@ export class Pdf {
     p.doc.setTitle(title);
     p.doc.setCreator('Fairway Folio');
     const titleFile = t.titleFace === 'condensed' ? FONT_FILES.condensed : t.titleFace === 'display' ? FONT_FILES.display : FONT_FILES.serifBold;
-    const [tf, si, b, bb] = await Promise.all([
+    const [tf, si, b, bb, sr, sb] = await Promise.all([
       fontBytes(titleFile), fontBytes(FONT_FILES.serifItalic), fontBytes(FONT_FILES.body), fontBytes(FONT_FILES.bodyBold),
+      fontBytes(FONT_FILES.serif), fontBytes(FONT_FILES.serifBold),
     ]);
     // Lora subsets cleanly; the others lose letters when subset, so they go in whole.
     const embed = (x: ArrayBuffer, subset: boolean) => p.doc.embedFont(x, { subset });
@@ -66,7 +68,10 @@ export class Pdf {
       italic: await embed(si, true),
       body: await embed(b, false),
       bold: await embed(bb, false),
+      serif: await embed(sr, true),
+      serifBold: titleFile === FONT_FILES.serifBold ? undefined as unknown as PDFFont : await embed(sb, true),
     };
+    if (!p.f.serifBold) p.f.serifBold = p.f.title;
     p.W = w; p.H = h; p.b = bleed;
     return p;
   }
@@ -151,6 +156,34 @@ export class Pdf {
     let n = this.wrap(clean(o.upper ? s.toUpperCase() : s), font, size, maxW).length;
     if (o.maxLines) n = Math.min(n, o.maxLines);
     return n * size * (1.22 + (o.lineGap ?? 0));
+  }
+
+  /** Letter-spaced capitals, like the headings on The Original. Returns the width drawn. */
+  spaced(s: string, x: number, y: number, o: { font?: PDFFont; size: number; color?: string; track: number; align?: 'left' | 'center' | 'right' }) {
+    const font = o.font ?? this.f.bold, str = clean(s.toUpperCase());
+    const w = this.spacedWidth(str, o.size, o.track, font);
+    const cx = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+    // one run of text with extra space between letters (so it still copies and searches as words)
+    this.page.pushOperators(pushGraphicsState(), setCharacterSpacing(o.track));
+    this.page.drawText(str, { x: cx + this.b, y: this.Y(y) - o.size * 0.92, size: o.size, font, color: hex(o.color ?? this.t.ink) });
+    this.page.pushOperators(popGraphicsState());
+    return w;
+  }
+
+  /** Letter-spaced capitals reading bottom to top, centred on (cx, cy). */
+  upright(s: string, cx: number, cy: number, o: { font?: PDFFont; size: number; color?: string; track: number }) {
+    const font = o.font ?? this.f.bold, str = clean(s.toUpperCase());
+    const w = this.spacedWidth(str, o.size, o.track, font);
+    let py = cy + w / 2; // start at the bottom
+    for (const ch of str) {
+      this.page.drawText(ch, { x: cx + this.b + o.size * 0.35, y: this.Y(py), size: o.size, font, color: hex(o.color ?? this.t.ink), rotate: degrees(90) });
+      py -= font.widthOfTextAtSize(ch, o.size) + o.track;
+    }
+  }
+
+  spacedWidth(s: string, size: number, track: number, font?: PDFFont) {
+    const f = font ?? this.f.bold, str = clean(s.toUpperCase());
+    return [...str].reduce((a, ch) => a + f.widthOfTextAtSize(ch, size), 0) + track * Math.max(0, str.length - 1);
   }
 
   /** Fit text on one line by shrinking it, never below minSize. */

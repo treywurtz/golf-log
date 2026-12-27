@@ -47,6 +47,8 @@ Run these in Supabase → SQL Editor, in order, once each (all are safe to run a
    **Order prints** switch (starts **off**).
 6. `supabase/6-golf-first.sql` — the **Life events** switch (starts **off**: golf only), the answers to
    "more than golf?", and `ping()` for keeping the free project awake.
+7. `supabase/7-holes-in-one.sql` — the **Hole-in-one!** switch on rounds. (Run this before people use the
+   new version: saving a round needs it.)
 
 Every switch is in the app under Friends → **Owner settings**, which only owners see. Nothing new is
 on until you turn it on, and nothing in 4 or 5 does anything until its keys are set up (below).
@@ -88,7 +90,7 @@ Folio → **Posters & books** makes a print-ready PDF from your own log:
   3 photos per round, and a "Played with" page at the end.
 - **Yearbook**: 8.5 × 11 in. A chapter per year: life events photo-first (date, title, where, who, note),
   events without photos as short entries, and a "Golf in 2026" box for that year's rounds.
-- Nine looks for each: **Vintage** (tan and brown, like grandpa's), **Clubhouse** (green and gold), **Modern**,
+- Posters also have **The Original** (below). Nine looks for each: **Vintage** (tan and brown, like grandpa's), **Clubhouse** (green and gold), **Modern**,
   **Links Navy**, **Black & Gold** (dark; uses a lot of ink on a home printer), **Old Scorecard**,
   **Spring Green** (best round in big type), **Seaside**, **Desert** (total rounds in big type).
 - Options: title, a line under it, which years, photos, notes, private entries in or out.
@@ -102,6 +104,24 @@ Files: `templates.ts` (the built-in looks; add a look here), `poster.ts`, `books
 `kit.ts` (drawing helpers), `data.ts` (totals, dates, which entries go in), `looks.ts` (AI looks),
 `orders.ts` (ordering prints), `deliver.ts` / `deliver.web.ts` (save or share).
 `metro.config.js` exists only to make pdf-lib bundle correctly; don't delete it.
+
+**The Original** (the first look for posters, and the one picked to start): the poster Trey made for his
+grandpa, rebuilt for anyone's log. Landscape, 28 × 22 in like Grandpa's (or 14 × 11). It has:
+- "1999 · TREY'S FAIRWAY FOLIO · 2026" across the top, "856 Rounds", and a row of totals (holes-in-one,
+  courses, states, career best, rounds under 80 (or 90), career average)
+- the **Register of Courses**, numbered by rounds played; the map's flags carry the same numbers
+- a vintage **map** of home courses (state lines, major rivers and lakes, towns, big cities in capitals,
+  a compass), sized to fit 85% of rounds within 35+ miles of the most-played course. Farther courses go in
+  **Further afield** boxes. Only courses picked from the nearby list have a map position. No highways
+  (there's no free nationwide road data small enough); Grandpa's hand-drawn roads were for his area only.
+- a **career best** banner, the **holes-in-one** (marked with the switch on the golf form), and round cards
+  with the player's own notes (the best round of each season that has a note, then the longest notes)
+- optional **Rounds with ___** (like "Rounds with Grandma"): how many, the best together, two notes
+- the **Career Scorecard**, season by season, with the best season and best rounds in red
+Code: `src/print/original.ts`. Map data: `src/print/mapdata/` (Natural Earth and GeoNames; the poster credits them).
+Ordering printed copies isn't set up for The Original's sizes yet (it can be made and printed anywhere as a PDF).
+
+**Years:** "All years", or tap just the years you want (2019 and 2022, say) for any poster or book.
 
 **Themed:** "Who's in it" picks people, so you can make *Rounds with Grandpa* or a yearbook of
 *Times with Ana*. The title changes to match until you type your own.
@@ -319,7 +339,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: a 110-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: a 121-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.

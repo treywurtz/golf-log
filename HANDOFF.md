@@ -85,6 +85,13 @@ No one-way follow like Instagram. Trey was explicit about this.
   Lists of names are alphabetical with no counts. Counts per course are fine.
 - PDFs are free. Once the app is public, people can pay for printed copies (built; see below).
   - Paid by card on Stripe, not Apple in-app purchase, since these are physical goods.
+- **The Original (Dec 27):** Grandpa's poster design as the first poster look, for anyone's log.
+  - It's the same layout as Grandpa's: "N Rounds" with totals, Register of Courses, a vintage map with numbered flags and "Further afield", a career-best banner, holes-in-one, round cards from the player's notes, optional "Rounds with ___", and the Career Scorecard.
+  - Sizes are 28×22 in (like Grandpa's) or 14×11. The map has rivers, towns and state lines but no highways.
+  - Tested by rebuilding it from Grandpa's real spreadsheet: it came out very close to the printed one.
+  - Not orderable as a print yet.
+- **Years:** "All years", or tap individual years (e.g. 2019 and 2022) for any poster or book.
+- **Hole-in-one switch** on the golf form (script 7). Shown on The Original and in the list.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 - **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 
@@ -112,7 +119,7 @@ Rounds made offline are sent when there's signal.
   - `APP_STORE.md` has the store listing text and the privacy answers.
 - **Checks passed December 9:**
   - Type check and lint are clean.
-  - A 110-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, offline mode, golf-only mode, the "more than golf?" question, and account deletion.
+  - A 121-step browser walkthrough of the website build passes. It covers sign-up, rounds, life events, photos, offline sync, friends' privacy, sharing, the owner switches, posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, offline mode, golf-only mode, the "more than golf?" question, and account deletion.
   - Unit tests pass for the AI designer (18), ordering and payments (33) and reminders (13), the question's timing (10), using stand-ins for the AI, Stripe and Gelato.
   - The database rules for all 5 scripts were tested on a local copy of the database.
   - All of these tests are in `tests/` in the zip.
@@ -131,7 +138,7 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 - **Claude:** a new Project. Connect GitHub (treywurtz/golf-log) or upload the app zip.
 - **Supabase:**
   - If the current project was made with a work email, make a new one now, while it's nearly empty.
-  - Run the 6 scripts in `supabase/` in order. Then run the owner line at the bottom of script 3 with Trey's email.
+  - Run the 7 scripts in `supabase/` in order. Then run the owner line at the bottom of script 3 with Trey's email.
   - Put the new project URL and publishable key in `src/lib/config.ts`.
   - In Authentication, turn "Confirm email" off and make sure "Allow new users to sign up" is on.
   - Set the Site URL to the website address once it's live.
@@ -142,7 +149,7 @@ The current Supabase project is `https://ozztxmxururvljwtucvg.supabase.co`. Its 
 
 ## Still waiting on Trey
 
-1. Personal Supabase project (see above), with scripts 1–6 run and Trey made the owner.
+1. Personal Supabase project (see above), with scripts 1–7 run and Trey made the owner.
 2. Render: New → Blueprint → golf-log. Then set the Site URL in Supabase to the Render address.
 3. Brevo as Supabase's email sender; a daily cron-job.org call to `ping()` (README: Putting it online).
 4. On the iPhone: open the address in Safari → Share → Add to Home Screen. First real sign-up, a round with a photo, a poster, and a check with Airplane Mode on.

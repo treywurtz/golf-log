@@ -4,9 +4,15 @@ import type { Recipe } from '../../supabase/functions/_shared/recipe';
 
 export type Template = Recipe & { id: string };
 
-export type TemplateId = 'vintage' | 'clubhouse' | 'modern' | 'links' | 'blackgold' | 'scorecard' | 'spring' | 'seaside' | 'desert';
+export type TemplateId = 'original' | 'vintage' | 'clubhouse' | 'modern' | 'links' | 'blackgold' | 'scorecard' | 'spring' | 'seaside' | 'desert';
 
 export const TEMPLATES: Record<TemplateId, Template> = {
+  // The poster Trey made for his grandpa (Christmas 2026). Posters only: it has its own layout (src/print/original.ts).
+  original: {
+    id: 'original', name: 'The Original', blurb: 'The poster made for Grandpa: a map of your courses, your own notes, and every season’s scorecard.',
+    paper: '#E9DEC5', ink: '#3A2A1C', soft: '#7A6650', accent: '#9B2F22', accent2: '#2F5D3A',
+    rule: '#BFA98A', tile: '#F4ECD9', titleFace: 'serif', upperTitles: false, border: 'double', hero: 'none',
+  },
   vintage: {
     id: 'vintage', name: 'Vintage', blurb: 'Tan paper, brown ink, a red accent. Like grandpa’s.',
     paper: '#F4ECD8', ink: '#3B2A19', soft: '#7A6248', accent: '#9B2F22', accent2: '#2F5D3A',

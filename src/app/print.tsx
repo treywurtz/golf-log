@@ -6,7 +6,7 @@ import { Button, Card, Chip, confirm, Field, Rule, T, Toggle } from '@/component
 import { useStore } from '@/lib/store';
 import { fonts, useColors } from '@/lib/theme';
 import {
-  deleteLook, designLook, fileName, loadLooks, lookTemplate, makePrint, photoSource, POSTER_SIZES, PRODUCTS, TEMPLATES,
+  deleteLook, designLook, fileName, loadLooks, lookTemplate, makePrint, ORIGINAL_SIZES, photoSource, POSTER_SIZES, PRODUCTS, TEMPLATES,
   type Look, type PrintOptions, type Product, type Template,
 } from '@/print';
 import { deliver } from '@/print/deliver';
@@ -21,7 +21,8 @@ const DEFAULT_TITLE: Record<Product, (first: string) => string> = {
 /** "Grandpa", "Tom and Sam", "Tom, Sam and Ana" */
 const joinNames = (l: string[]) => (l.length <= 1 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 
-function defaultTitle(product: Product, first: string, people: string[]) {
+function defaultTitle(product: Product, first: string, people: string[], original = false) {
+  if (original && !people.length) return first ? `${first}’s Fairway Folio` : 'My Fairway Folio';
   if (!people.length) return DEFAULT_TITLE[product](first);
   return product === 'yearbook' ? `Times with ${joinNames(people)}` : `Rounds with ${joinNames(people)}`;
 }
@@ -33,7 +34,8 @@ export default function Print() {
   const first = (profile?.name || '').trim().split(/\s+/)[0] || '';
 
   const [product, setProduct] = useState<Product>('poster');
-  const [template, setTemplate] = useState<string>('vintage');
+  const [template, setTemplate] = useState<string>('original');
+  const [featured, setFeatured] = useState<string | null>(null); // The Original: "Rounds with ___"
   const [looks, setLooks] = useState<Look[]>([]);
   const [describing, setDescribing] = useState(false);
   const [idea, setIdea] = useState('');
@@ -42,8 +44,8 @@ export default function Print() {
   const [title, setTitle] = useState<string | null>(null); // null = the default for the product
   const [subtitle, setSubtitle] = useState('');
   const years = useMemo(() => [...new Set(mine.map((e) => Number(e.date.slice(0, 4))))].sort(), [mine]);
-  const [from, setFrom] = useState<number | null>(null);
-  const [to, setTo] = useState<number | null>(null);
+  // Which years go in: null = all of them, otherwise the ones tapped on.
+  const [chosenYears, setChosenYears] = useState<number[] | null>(null);
   const [photos, setPhotos] = useState(true);
   const [notes, setNotes] = useState(true);
   const [includePrivate, setIncludePrivate] = useState(true);
@@ -74,8 +76,11 @@ export default function Print() {
   }, [printOrders]);
   const myOrders = orders.filter((o) => !o.user_id || o.user_id === session?.user.id);
 
-  const allLooks: Template[] = useMemo(() => [...Object.values(TEMPLATES), ...looks.map(lookTemplate)], [looks]);
+  // The Original is a poster layout, so books don't offer it.
+  const allLooks: Template[] = useMemo(() => [...Object.values(TEMPLATES), ...looks.map(lookTemplate)].filter((t) => product === 'poster' || t.id !== 'original'), [looks, product]);
   const look = allLooks.find((t) => t.id === template) ?? TEMPLATES.vintage;
+  const original = product === 'poster' && look.id === 'original';
+  const sizes = original ? ORIGINAL_SIZES : POSTER_SIZES;
   const isCustom = look.id.startsWith('look:');
 
   const design = async () => {
@@ -99,9 +104,13 @@ export default function Print() {
     } catch (e) { setDesignMsg(e instanceof Error ? e.message : 'Couldn’t delete it.'); }
   });
 
-  const y0 = from ?? years[0] ?? new Date().getFullYear();
-  const y1 = to ?? years[years.length - 1] ?? new Date().getFullYear();
-  const shownTitle = title ?? defaultTitle(product, first, people);
+  const picked = chosenYears?.length ? [...chosenYears].sort() : years;
+  const y0 = picked[0] ?? new Date().getFullYear();
+  const y1 = picked[picked.length - 1] ?? new Date().getFullYear();
+  const yearList = chosenYears?.length ? [...chosenYears].sort() : undefined;
+  const yearsText = !yearList ? (y0 === y1 ? String(y0) : `${y0} to ${y1}`)
+    : yearList.length <= 4 ? joinNames(yearList.map(String)) : `${yearList.length} years (${y0} to ${y1})`;
+  const shownTitle = title ?? defaultTitle(product, first, people, original);
   const kindFor = product === 'yearbook' ? 'life' : 'golf';
   // Everyone who appears in this kind of entry, alphabetically (no counts).
   const everyone = useMemo(() => {
@@ -117,7 +126,7 @@ export default function Print() {
 
   const inRange = mine.filter((e) => {
     const y = Number(e.date.slice(0, 4));
-    return y >= y0 && y <= y1 && (includePrivate || !e.private)
+    return (yearList ? yearList.includes(y) : y >= y0 && y <= y1) && (includePrivate || !e.private)
       && (!wanted.size || (e.played_with || []).some((n) => wanted.has(n.trim().toLowerCase())));
   });
   const nGolf = inRange.filter((e) => e.kind === 'golf').length;
@@ -135,8 +144,9 @@ export default function Print() {
     setBusy('Getting started…');
     try {
       const o: PrintOptions = {
-        title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
-        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap,
+        title: shownTitle.trim() || defaultTitle(product, first, people, original), subtitle: subtitle.trim(),
+        from: y0, to: y1, years: yearList, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap,
+        feature: original ? featured ?? undefined : undefined,
       };
       const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
       const name = fileName(o.title);
@@ -149,7 +159,7 @@ export default function Print() {
     }
   };
 
-  const sale = product === 'poster' ? products.find((x) => x.key === `poster-${posterSize}`) : undefined;
+  const sale = product === 'poster' && !original ? products.find((x) => x.key === `poster-${posterSize}`) : undefined;
 
   const order = async () => {
     if (!sale || !session) return;
@@ -157,7 +167,7 @@ export default function Print() {
     try {
       const o: PrintOptions = {
         title: shownTitle.trim() || defaultTitle(product, first, people), subtitle: subtitle.trim(),
-        from: y0, to: y1, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap, bleedMm: Number(sale.bleed_mm) || 0,
+        from: y0, to: y1, years: yearList, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap, bleedMm: Number(sale.bleed_mm) || 0,
       };
       const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource });
       setOrderBusy('Opening the payment page…');
@@ -174,8 +184,10 @@ export default function Print() {
     <Field label={label} value={ship[k] || ''} onChangeText={(v) => setShip((x) => ({ ...x, [k]: v }))} {...more} />
   );
 
-  const pickYear = (which: 'from' | 'to', y: number) => {
-    if (which === 'from') { setFrom(y); if (y > y1) setTo(y); } else { setTo(y); if (y < y0) setFrom(y); }
+  const toggleYear = (y: number) => {
+    const now = chosenYears ?? [];
+    const next = now.includes(y) ? now.filter((x) => x !== y) : [...now, y];
+    setChosenYears(next.length ? next : null); // none picked = all years
   };
 
   const toggle = (label: string, help: string, value: boolean, set: (v: boolean) => void) => (
@@ -209,7 +221,7 @@ export default function Print() {
                 <Card style={{ borderWidth: 2, borderColor: on ? c.green : 'transparent', gap: 2 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                     <T kind="title" style={{ fontSize: 19 }}>{PRODUCTS[k].name}</T>
-                    <T kind="soft">{k === 'poster' ? POSTER_SIZES[posterSize].label : PRODUCTS[k].size}</T>
+                    <T kind="soft">{k === 'poster' ? sizes[posterSize].label : PRODUCTS[k].size}</T>
                   </View>
                   <T kind="soft">{PRODUCTS[k].blurb}</T>
                 </Card>
@@ -280,13 +292,10 @@ export default function Print() {
         {years.length > 1 ? (
           <View style={{ gap: 8 }}>
             <T kind="bold">Years</T>
-            <T kind="soft">From</T>
+            <T kind="soft">{chosenYears ? `Only ${yearsText}. Tap years to add or take them out.` : 'Every year. Tap years to pick just the ones you want.'}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {years.map((y) => <Chip key={'f' + y} label={String(y)} selected={y === y0} onPress={() => pickYear('from', y)} />)}
-            </View>
-            <T kind="soft">To</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {years.map((y) => <Chip key={'t' + y} label={String(y)} selected={y === y1} onPress={() => pickYear('to', y)} />)}
+              <Chip label="All years" selected={!chosenYears} onPress={() => setChosenYears(null)} />
+              {years.map((y) => <Chip key={'y' + y} label={String(y)} selected={!!chosenYears?.includes(y)} onPress={() => toggleYear(y)} />)}
             </View>
           </View>
         ) : null}
@@ -302,20 +311,31 @@ export default function Print() {
           </View>
         ) : null}
 
+        {original && everyone.length ? (
+          <View style={{ gap: 8 }}>
+            <T kind="bold">Rounds with someone special</T>
+            <T kind="soft">{featured ? `A box for your rounds with ${featured}: how many, your best together, and a couple of your notes.` : 'Optional. Grandpa’s poster had “Rounds with Grandma”.'}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Chip label="No one" selected={!featured} onPress={() => setFeatured(null)} />
+              {everyone.map((n) => <Chip key={'feat' + n} label={n} selected={featured === n} onPress={() => setFeatured(featured === n ? null : n)} />)}
+            </View>
+          </View>
+        ) : null}
+
         {product === 'poster' ? (
           <View style={{ gap: 8 }}>
             <T kind="bold">Size</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              {(Object.keys(POSTER_SIZES) as PrintOptions['posterSize'][]).map((k) => (
-                <Chip key={k} label={POSTER_SIZES[k].label} selected={posterSize === k} onPress={() => setPosterSize(k)} />
+              {(Object.keys(sizes) as PrintOptions['posterSize'][]).map((k) => (
+                <Chip key={k} label={sizes[k].label} selected={posterSize === k} onPress={() => setPosterSize(k)} />
               ))}
             </View>
-            <T kind="soft">Both fit standard frames. Print shops and office stores can print either size from the PDF.</T>
+            <T kind="soft">{original ? 'The same shape as the one made for Grandpa (it was 28 × 22). Both fit standard frames.' : 'Both fit standard frames.'} Print shops and office stores can print either size from the PDF.</T>
           </View>
         ) : null}
 
         <View style={{ gap: 14 }}>
-          {product === 'poster' && hasPins ? toggle('Map of courses', 'A map with a dot for each course picked from the nearby list.', showMap, setShowMap) : null}
+          {product === 'poster' && hasPins && !original ? toggle('Map of courses', 'A map with a dot for each course picked from the nearby list.', showMap, setShowMap) : null}
           {product !== 'poster' ? toggle('Photos', nPhotos ? `Up to 3 per ${product === 'yearbook' ? 'event' : 'round'} (${nPhotos} in all).` : 'None in these years yet.', photos, setPhotos) : null}
           {product !== 'poster' ? toggle('Notes', 'Print what you wrote about each one.', notes, setNotes) : null}
           {product === 'yearbook' ? toggle('Golf in each year', 'A short box with that year’s rounds, best score and courses.', golfInYearbook, setGolfInYearbook) : null}
@@ -325,7 +345,7 @@ export default function Print() {
         <Rule />
 
         <View style={{ gap: 10 }}>
-          <T kind="soft">{empty ? (product === 'yearbook' ? 'Nothing to put in yet for those years. Log a life event first.' : 'No golf rounds in those years yet.') : `${what} from ${y0 === y1 ? y0 : `${y0} to ${y1}`} will go in.`}</T>
+          <T kind="soft">{empty ? (product === 'yearbook' ? 'Nothing to put in yet for those years. Log a life event first.' : 'No golf rounds in those years yet.') : `${what} from ${yearsText} will go in.`}</T>
           <Button kind="main" title={busy ? busy : 'Make the PDF (free)'} busy={!!busy} disabled={!!busy || empty} onPress={make} />
           {error ? <T style={{ color: c.red }}>{error}</T> : null}
           {done ? <T style={{ color: c.green }}>{done}</T> : null}

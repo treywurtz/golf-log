@@ -15,6 +15,7 @@ export type Entry = {
   front: number | null;
   back: number | null;
   total: number | null;
+  ace?: boolean;       // a hole-in-one in this round
   // life event
   title: string | null;
   place: string | null;
@@ -61,14 +62,14 @@ export type Course = {
 };
 
 const COLS = ['id', 'kind', 'date', 'course', 'city', 'state', 'lat', 'lon', 'front', 'back', 'total',
-  'title', 'place', 'played_with', 'note', 'private'] as const;
+  'title', 'place', 'played_with', 'note', 'private', 'ace'] as const;
 
 /** Keep only the columns the database has, with safe defaults. */
 export function clean(r: Partial<Entry> & { id: string; date: string }): Entry {
   const out: Record<string, unknown> = {};
   for (const k of COLS) {
     const v = (r as Record<string, unknown>)[k];
-    out[k] = v ?? (k === 'played_with' ? [] : k === 'private' ? false : k === 'kind' ? 'golf' : null);
+    out[k] = v ?? (k === 'played_with' ? [] : k === 'private' || k === 'ace' ? false : k === 'kind' ? 'golf' : null);
   }
   return out as Entry;
 }

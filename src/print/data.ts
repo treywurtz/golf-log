@@ -5,6 +5,8 @@ export type PrintOptions = {
   subtitle: string;
   from: number;           // first year included
   to: number;             // last year included
+  /** Only these years (e.g. 2019 and 2022). Left out = every year from `from` to `to`. */
+  years?: number[];
   photos: boolean;
   notes: boolean;
   includePrivate: boolean;
@@ -14,6 +16,8 @@ export type PrintOptions = {
   people?: string[];
   /** Extra paper past the edge for a print shop, in millimetres (posters only). 0 for a normal PDF. */
   bleedMm?: number;
+  /** The Original: a "Rounds with ___" panel for this person (left out = no panel). */
+  feature?: string;
   /** Poster: a map of the courses that have a map position. */
   map?: boolean;
 };
@@ -30,11 +34,13 @@ export type PrintInput = {
 
 export const yearOf = (e: Entry) => Number(e.date.slice(0, 4));
 
+const inYears = (e: Entry, o: PrintOptions) => (o.years?.length ? o.years.includes(yearOf(e)) : yearOf(e) >= o.from && yearOf(e) <= o.to);
+
 export function pick(entries: Entry[], o: PrintOptions, kind?: Entry['kind']) {
   const want = new Set((o.people || []).map((n) => n.trim().toLowerCase()).filter(Boolean));
   const withThem = (e: Entry) => !want.size || (e.played_with || []).some((n) => want.has(n.trim().toLowerCase()));
   return entries
-    .filter((e) => (!kind || e.kind === kind) && yearOf(e) >= o.from && yearOf(e) <= o.to && (o.includePrivate || !e.private) && withThem(e))
+    .filter((e) => (!kind || e.kind === kind) && inYears(e, o) && (o.includePrivate || !e.private) && withThem(e))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.created_at || '').localeCompare(b.created_at || ''));
 }
 

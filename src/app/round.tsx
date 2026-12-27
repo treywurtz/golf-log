@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DateField } from '@/components/DateField';
 import { FormHeader, NoteField, PeopleField, ShareSwitch } from '@/components/FormParts';
 import { PhotoField } from '@/components/Photos';
-import { Button, confirm, Field, T } from '@/components/ui';
+import { Button, confirm, Field, T, Toggle } from '@/components/ui';
 import { allCourses, fmtMiles, loadNearby, locate, nearbyCourses, Point, searchCourses, townFor } from '@/lib/courses';
 import { todayStr } from '@/lib/format';
 import { useStore } from '@/lib/store';
@@ -33,6 +33,7 @@ export default function RoundScreen() {
   const [total, setTotal] = useState(old?.total ? String(old.total) : '');
   const [note, setNote] = useState(old?.note ?? '');
   const [shared, setShared] = useState(old ? !old.private : (profile?.share_golf ?? true));
+  const [ace, setAce] = useState(old?.ace ?? false);
   const [pics, setPics] = useState<Photo[]>(() => photosOf(entryId));
   const [err, setErr] = useState('');
   const [photosBusy, setPhotosBusy] = useState(false);
@@ -106,7 +107,7 @@ export default function RoundScreen() {
         city: city.trim() || null, state: state.trim().toUpperCase().slice(0, 2) || null,
         lat: ref?.lat ?? old?.lat ?? null, lon: ref?.lon ?? old?.lon ?? null,
         played_with: [...new Set(people)], front: num(front), back: num(back), total: num(total),
-        note: note.trim() || null, private: !shared,
+        note: note.trim() || null, private: !shared, ace,
       }),
       pics.filter((p) => !before.some((b) => b.id === p.id)),
       before.filter((b) => !pics.some((p) => p.id === b.id)),
@@ -181,6 +182,13 @@ export default function RoundScreen() {
               style={{ fontFamily: fonts.bodyBold }} />
           </View>
 
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <T kind="bold">Hole-in-one!</T>
+              <T kind="soft">Put the hole and yardage in the note.</T>
+            </View>
+            <Toggle value={ace} onValueChange={setAce} label="Hole-in-one" />
+          </View>
           <NoteField value={note} onChange={setNote} placeholder="How’d it go? Birdies, weather, the one that got away…" />
           <PhotoField entryId={entryId} value={pics} onChange={(v) => { setPics(v); setErr(''); }} onBusy={setPhotosBusy} />
           <ShareSwitch shared={shared} onChange={setShared} />

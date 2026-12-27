@@ -33,6 +33,7 @@ export function EntryRow({ e, best, who, onPress }: { e: Entry; best?: boolean; 
             </T>
           </View>
           <T style={{ fontFamily: fonts.title, fontSize: 19, lineHeight: 24, marginTop: 2 }}>{entryName(e)}</T>
+          {e.ace ? <T kind="bold" style={{ color: c.red, fontSize: 13, letterSpacing: 1 }}>HOLE-IN-ONE</T> : null}
           {place ? <T kind="soft">{place}</T> : null}
           {withs ? <T kind="soft">{withs}</T> : null}
         </View>
