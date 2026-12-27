@@ -1,0 +1,29 @@
+# Builds the nationwide course list (public/data/us-courses.json) from OpenStreetMap and saves it here.
+# Runs when started by hand (Actions → Course list → Run workflow) and once a month to pick up new courses.
+name: Course list
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 3 * *'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock --ignore-scripts all-the-cities@3
+      - run: node scripts/build-course-list.js
+      - name: Save the new list
+        run: |
+          git config user.name "course-list bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Course list: refresh from OpenStreetMap"
+          git pull --rebase
+          git push
