@@ -239,15 +239,37 @@ export default function Print() {
               return (
                 <Pressable key={t.id} onPress={() => { setTemplate(t.id); setDone(''); }} style={{ width: '31%' }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t.name}>
                   <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.green : c.rule, padding: 4, gap: 6 }}>
-                    <View style={{ aspectRatio: product === 'poster' ? 4 / 3 : 8.5 / 11, backgroundColor: t.paper, borderRadius: 6, padding: 8, justifyContent: 'center', alignItems: 'center', gap: 5, borderWidth: t.border === 'none' ? 0 : 1, borderColor: t.rule }}>
-                      <T style={{ color: t.ink, fontFamily: face, fontSize: 13, textAlign: 'center' }} numberOfLines={2}>
-                        {t.upperTitles ? 'GOLF LOG' : 'Golf Log'}
-                      </T>
-                      <View style={{ width: '50%', height: 2, backgroundColor: t.accent }} />
-                      <View style={{ flexDirection: 'row', gap: 3 }}>
-                        {[0, 1, 2].map((i) => <View key={i} style={{ width: 14, height: 10, backgroundColor: t.hero !== 'none' && i === 1 ? t.accent : t.tile, borderWidth: 0.5, borderColor: t.rule }} />)}
+                    {t.id === 'original' ? (
+                      // a tiny version of Grandpa's poster: title, course list, map, round cards, scorecard
+                      <View style={{ aspectRatio: 28 / 22, backgroundColor: t.paper, borderRadius: 6, padding: 5, gap: 3, borderWidth: 1.5, borderColor: t.ink }}>
+                        <T style={{ color: t.ink, fontFamily: fonts.title, fontSize: 10, lineHeight: 11 }} numberOfLines={1}>856 Rounds</T>
+                        <View style={{ flex: 1, flexDirection: 'row', gap: 2 }}>
+                          <View style={{ flex: 1, backgroundColor: t.tile, borderWidth: 0.5, borderColor: t.ink, padding: 1, gap: 1.5 }}>
+                            {[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ height: 1.5, backgroundColor: t.soft, opacity: 0.6 }} />)}
+                          </View>
+                          <View style={{ flex: 2.4, backgroundColor: '#E3D5B6', borderWidth: 1.5, borderColor: t.ink, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center' }}>
+                            <View style={{ width: '70%', height: 2, backgroundColor: '#6C9AB4', transform: [{ rotate: '-12deg' }] }} />
+                            <View style={{ position: 'absolute', top: '30%', left: '45%', width: 4, height: 3, backgroundColor: t.accent }} />
+                            <View style={{ position: 'absolute', top: '55%', left: '25%', width: 4, height: 3, backgroundColor: t.accent }} />
+                          </View>
+                          <View style={{ flex: 1.8, gap: 1.5 }}>
+                            <View style={{ height: 6, backgroundColor: '#382C21' }} />
+                            {[0, 1, 2].map((i) => <View key={i} style={{ flex: 1, backgroundColor: t.tile, borderTopWidth: 1, borderTopColor: t.accent }} />)}
+                          </View>
+                        </View>
+                        <View style={{ height: 5, backgroundColor: t.accent2 }} />
                       </View>
-                    </View>
+                    ) : (
+                    <View style={{ aspectRatio: product === 'poster' ? 4 / 3 : 8.5 / 11, backgroundColor: t.paper, borderRadius: 6, padding: 8, justifyContent: 'center', alignItems: 'center', gap: 5, borderWidth: t.border === 'none' ? 0 : 1, borderColor: t.rule }}>
+                        <T style={{ color: t.ink, fontFamily: face, fontSize: 13, textAlign: 'center' }} numberOfLines={2}>
+                          {t.upperTitles ? 'GOLF LOG' : 'Golf Log'}
+                        </T>
+                        <View style={{ width: '50%', height: 2, backgroundColor: t.accent }} />
+                        <View style={{ flexDirection: 'row', gap: 3 }}>
+                          {[0, 1, 2].map((i) => <View key={i} style={{ width: 14, height: 10, backgroundColor: t.hero !== 'none' && i === 1 ? t.accent : t.tile, borderWidth: 0.5, borderColor: t.rule }} />)}
+                        </View>
+                      </View>
+                    )}
                     <T kind="bold" style={{ textAlign: 'center', fontSize: 13 }} numberOfLines={1}>{t.name}</T>
                   </View>
                 </Pressable>
