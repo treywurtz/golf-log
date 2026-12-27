@@ -76,11 +76,13 @@ export default function Print() {
   }, [printOrders]);
   const myOrders = orders.filter((o) => !o.user_id || o.user_id === session?.user.id);
 
-  // The Original is a poster layout, so books don't offer it.
-  const allLooks: Template[] = useMemo(() => [...Object.values(TEMPLATES), ...looks.map(lookTemplate)].filter((t) => product === 'poster' || t.id !== 'original'), [looks, product]);
+  // The Original is Grandpa's poster and Grandpa's book, so the yearbook doesn't offer it.
+  const allLooks: Template[] = useMemo(() => [...Object.values(TEMPLATES), ...looks.map(lookTemplate)].filter((t) => product !== 'yearbook' || t.id !== 'original'), [looks, product]);
   const look = allLooks.find((t) => t.id === template) ?? TEMPLATES.vintage;
-  const original = product === 'poster' && look.id === 'original';
+  const original = product !== 'yearbook' && look.id === 'original';
+  const originalBook = original && product === 'golfbook';
   const sizes = original ? ORIGINAL_SIZES : POSTER_SIZES;
+  const [dedication, setDedication] = useState('');
   const isCustom = look.id.startsWith('look:');
 
   const design = async () => {
@@ -147,6 +149,7 @@ export default function Print() {
         title: shownTitle.trim() || defaultTitle(product, first, people, original), subtitle: subtitle.trim(),
         from: y0, to: y1, years: yearList, photos, notes, includePrivate, golfInYearbook, posterSize, people, map: showMap,
         feature: original ? featured ?? undefined : undefined,
+        dedication: originalBook ? dedication.trim() || undefined : undefined,
       };
       const pdf = await makePrint(product, look, o, { entries: mine, photosOf, getPhoto: photoSource, progress: setBusy });
       const name = fileName(o.title);
@@ -239,7 +242,20 @@ export default function Print() {
               return (
                 <Pressable key={t.id} onPress={() => { setTemplate(t.id); setDone(''); }} style={{ width: '31%' }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={t.name}>
                   <View style={{ borderRadius: 10, borderWidth: 2, borderColor: on ? c.green : c.rule, padding: 4, gap: 6 }}>
-                    {t.id === 'original' ? (
+                    {t.id === 'original' && product === 'golfbook' ? (
+                      // a tiny version of Grandpa's book cover: double frame, title, photo, years
+                      <View style={{ aspectRatio: 8.5 / 11, backgroundColor: '#FFFFFF', borderRadius: 6, padding: 4, borderWidth: 1, borderColor: c.rule }}>
+                        <View style={{ flex: 1, borderWidth: 1.5, borderColor: '#6B5035', padding: 2 }}>
+                          <View style={{ flex: 1, borderWidth: 0.5, borderColor: '#6B5035', alignItems: 'center', justifyContent: 'center', gap: 5, padding: 4 }}>
+                            <T style={{ color: '#3B2F22', fontFamily: fonts.title, fontSize: 10, lineHeight: 11, textAlign: 'center' }} numberOfLines={2}>{'Grandpa’s\nFairway Folio'}</T>
+                            <View style={{ width: '78%', aspectRatio: 1.55, backgroundColor: '#9DB58A', borderWidth: 1.5, borderColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 1 }}>
+                              <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '45%', backgroundColor: '#7E9C5E' }} />
+                            </View>
+                            <T style={{ color: '#7A5C3A', fontSize: 6, letterSpacing: 1.5 }} numberOfLines={1}>1999 — 2026</T>
+                          </View>
+                        </View>
+                      </View>
+                    ) : t.id === 'original' ? (
                       // a tiny version of Grandpa's poster: title, course list, map, round cards, scorecard
                       <View style={{ aspectRatio: 28 / 22, backgroundColor: t.paper, borderRadius: 6, padding: 5, gap: 3, borderWidth: 1.5, borderColor: t.ink }}>
                         <T style={{ color: t.ink, fontFamily: fonts.title, fontSize: 10, lineHeight: 11 }} numberOfLines={1}>856 Rounds</T>
@@ -284,7 +300,7 @@ export default function Print() {
               </Pressable>
             ) : null}
           </View>
-          <T kind="soft">{look.blurb || (isCustom ? 'Your own look.' : '')}</T>
+          <T kind="soft">{originalBook ? 'The book made for Grandpa: a chapter for every season with all your rounds and notes, then every course and everyone you played with.' : look.blurb || (isCustom ? 'Your own look.' : '')}</T>
           {isCustom ? <Button kind="link" title="Delete this look" onPress={removeLook} style={{ alignSelf: 'flex-start' }} /> : null}
           {describing ? (
             <Card style={{ gap: 10 }}>
@@ -309,6 +325,11 @@ export default function Print() {
           <Field label="Title" value={shownTitle} onChangeText={setTitle} maxLength={60} />
           <Field label="Line under the title (optional)" value={subtitle} onChangeText={setSubtitle} maxLength={90}
             placeholder={product === 'yearbook' ? 'e.g. The years we lived in Denver' : 'e.g. Every round since college'} />
+          {originalBook ? (
+            <Field label="A note on the first page (optional)" value={dedication} onChangeText={setDedication} maxLength={1500} multiline
+              placeholder={'To Grandpa\nThanks for every round.\nLove, Trey'} style={{ minHeight: 96, textAlignVertical: 'top' }} />
+          ) : null}
+          {originalBook ? <T kind="soft">Like the note at the front of Grandpa’s book. The first line becomes the heading and the last line the signature.</T> : null}
         </View>
 
         {years.length > 1 ? (
@@ -336,7 +357,9 @@ export default function Print() {
         {original && everyone.length ? (
           <View style={{ gap: 8 }}>
             <T kind="bold">Rounds with someone special</T>
-            <T kind="soft">{featured ? `A box for your rounds with ${featured}: how many, your best together, and a couple of your notes.` : 'Optional. Grandpa’s poster had “Rounds with Grandma”.'}</T>
+            <T kind="soft">{originalBook
+              ? (featured ? `The book opens with a chapter of every round with ${featured}.` : 'Optional. Grandpa’s book opened with “Rounds with Grandma”.')
+              : (featured ? `A box for your rounds with ${featured}: how many, your best together, and a couple of your notes.` : 'Optional. Grandpa’s poster had “Rounds with Grandma”.')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Chip label="No one" selected={!featured} onPress={() => setFeatured(null)} />
               {everyone.map((n) => <Chip key={'feat' + n} label={n} selected={featured === n} onPress={() => setFeatured(featured === n ? null : n)} />)}
@@ -358,7 +381,7 @@ export default function Print() {
 
         <View style={{ gap: 14 }}>
           {product === 'poster' && hasPins && !original ? toggle('Map of courses', 'A map with a dot for each course picked from the nearby list.', showMap, setShowMap) : null}
-          {product !== 'poster' ? toggle('Photos', nPhotos ? `Up to 3 per ${product === 'yearbook' ? 'event' : 'round'} (${nPhotos} in all).` : 'None in these years yet.', photos, setPhotos) : null}
+          {product !== 'poster' ? toggle('Photos', nPhotos && originalBook ? `Your newest photo on the cover and up to 8 more on the photo pages (${nPhotos} to pick from).` : nPhotos ? `Up to 3 per ${product === 'yearbook' ? 'event' : 'round'} (${nPhotos} in all).` : 'None in these years yet.', photos, setPhotos) : null}
           {product !== 'poster' ? toggle('Notes', 'Print what you wrote about each one.', notes, setNotes) : null}
           {product === 'yearbook' ? toggle('Golf in each year', 'A short box with that year’s rounds, best score and courses.', golfInYearbook, setGolfInYearbook) : null}
           {toggle('Private entries', includePrivate ? 'Included. It’s your copy.' : 'Left out. Only shared entries go in.', includePrivate, setIncludePrivate)}

@@ -11,13 +11,14 @@ const FONT_FILES = {
   serifBold: require('@expo-google-fonts/lora/700Bold/Lora_700Bold.ttf'),
   serifItalic: require('@expo-google-fonts/lora/400Regular_Italic/Lora_400Regular_Italic.ttf'),
   serif: require('@expo-google-fonts/lora/400Regular/Lora_400Regular.ttf'),
+  note: require('@expo-google-fonts/crimson-text/400Regular/CrimsonText_400Regular.ttf'),
   condensed: require('@expo-google-fonts/oswald/600SemiBold/Oswald_600SemiBold.ttf'),
   display: require('@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf'),
   body: require('@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf'),
   bodyBold: require('@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf'),
 };
 
-export type Fonts = { title: PDFFont; italic: PDFFont; body: PDFFont; bold: PDFFont; serif: PDFFont; serifBold: PDFFont };
+export type Fonts = { title: PDFFont; italic: PDFFont; body: PDFFont; bold: PDFFont; serif: PDFFont; serifBold: PDFFont; note: PDFFont };
 
 async function fontBytes(mod: number) {
   const a = Asset.fromModule(mod);
@@ -57,18 +58,19 @@ export class Pdf {
     p.doc.setTitle(title);
     p.doc.setCreator('Fairway Folio');
     const titleFile = t.titleFace === 'condensed' ? FONT_FILES.condensed : t.titleFace === 'display' ? FONT_FILES.display : FONT_FILES.serifBold;
-    const [tf, si, b, bb, sr, sb] = await Promise.all([
+    const [tf, si, b, bb, sr, sb, nt] = await Promise.all([
       fontBytes(titleFile), fontBytes(FONT_FILES.serifItalic), fontBytes(FONT_FILES.body), fontBytes(FONT_FILES.bodyBold),
-      fontBytes(FONT_FILES.serif), fontBytes(FONT_FILES.serifBold),
+      fontBytes(FONT_FILES.serif), fontBytes(FONT_FILES.serifBold), fontBytes(FONT_FILES.note),
     ]);
     // Lora subsets cleanly; the others lose letters when subset, so they go in whole.
-    const embed = (x: ArrayBuffer, subset: boolean) => p.doc.embedFont(x, { subset });
+    const embed = (x: ArrayBuffer, subset: boolean) => p.doc.embedFont(x, { subset, features: { liga: false } });
     p.f = {
       title: await embed(tf, t.titleFace === 'serif'),
       italic: await embed(si, true),
       body: await embed(b, false),
       bold: await embed(bb, false),
       serif: await embed(sr, true),
+      note: await embed(nt, false),
       serifBold: titleFile === FONT_FILES.serifBold ? undefined as unknown as PDFFont : await embed(sb, true),
     };
     if (!p.f.serifBold) p.f.serifBold = p.f.title;

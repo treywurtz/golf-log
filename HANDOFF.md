@@ -92,6 +92,8 @@ No one-way follow like Instagram. Trey was explicit about this.
   - Not orderable as a print yet.
 - **Years:** "All years", or tap individual years (e.g. 2019 and 2022) for any poster or book.
 - **Hole-in-one switch** on the golf form (script 7). Shown on The Original and in the list.
+- **The Original golf book (Dec 27):** Grandpa's printed book as the first golf-book look (`src/print/originalBook.ts`),
+  with a "note on the first page" field on the Posters & books screen. Checked against the printed book page by page.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 - **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 

@@ -121,6 +121,13 @@ grandpa, rebuilt for anyone's log. Landscape, 28 × 22 in like Grandpa's (or 14 
 Code: `src/print/original.ts`. Map data: `src/print/mapdata/` (Natural Earth and GeoNames; the poster credits them).
 Ordering printed copies isn't set up for The Original's sizes yet (it can be made and printed anywhere as a PDF).
 
+**The Original golf book** (the first look for the golf book): the book Trey printed for his grandpa, 8.5 × 11.
+Cover with the newest photo, an optional note on the first page (first line = heading, last line = signature),
+By the Numbers, up to 8 photos, Contents with page numbers, an optional "Rounds with ___" chapter, then a chapter
+per season: stats, the last note of the season, the best round in a box, courses (with counts) and who they played
+with (no counts), and every round with Out / In / Total boxes. It ends with the Register of Courses and Playing
+Partners (alphabetical, no counts). Code: `src/print/originalBook.ts`. Notes use Crimson Text, like the printed book.
+
 **Years:** "All years", or tap just the years you want (2019 and 2022, say) for any poster or book.
 
 **Themed:** "Who's in it" picks people, so you can make *Rounds with Grandpa* or a yearbook of
@@ -339,7 +346,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: a 121-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: a 126-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.

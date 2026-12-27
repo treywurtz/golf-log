@@ -36,7 +36,7 @@ class Flow {
 }
 
 /** Loads and embeds photos once each, skipping any that can't be read. */
-async function photoLoader(p: Pdf, input: PrintInput, total: number) {
+export async function photoLoader(p: Pdf, input: PrintInput, total: number) {
   const cache = new Map<string, PDFImage | null>();
   let done = 0;
   return async (ph: Photo, size: 'full' | 'thumb' = 'full') => {

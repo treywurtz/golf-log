@@ -18,6 +18,8 @@ export type PrintOptions = {
   bleedMm?: number;
   /** The Original: a "Rounds with ___" panel for this person (left out = no panel). */
   feature?: string;
+  /** The Original book: a note on the first page (first line = heading, last line = signature). */
+  dedication?: string;
   /** Poster: a map of the courses that have a map position. */
   map?: boolean;
 };
