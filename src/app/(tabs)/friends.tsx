@@ -279,6 +279,13 @@ export default function Friends() {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
                 <View style={{ flex: 1 }}>
+                  <T kind="bold">Posters & books</T>
+                  <T kind="soft">Off: hidden from everyone but you (you can keep working on them). On: everyone can make them.</T>
+                </View>
+                <Toggle value={s.posters} onValueChange={(on) => s.setPosters(on).catch((e) => setPrintMsg(errText(e)))} label="Posters & books" />
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 }}>
+                <View style={{ flex: 1 }}>
                   <T kind="bold">Show ads</T>
                   <T kind="soft">A small ad above the tab bar in {LABELS.myTab}, iPhone app only. Never for Supporters.</T>
                 </View>

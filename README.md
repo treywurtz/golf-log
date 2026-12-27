@@ -52,6 +52,8 @@ Run these in Supabase → SQL Editor, in order, once each (all are safe to run a
 8. `supabase/8-season-summaries.sql` — **season summaries**: from November through February the home screen
    asks "How was your 2026 season?". The answer shows at the top of that year in the Folio and goes in the
    golf books. Only the writer can see it. (Until this is run, summaries stay on the phone and say so.)
+9. `supabase/9-posters-switch.sql` — the **Posters & books** switch (starts **off**: hidden from everyone but
+   owners, who can keep working on them). Until this is run, Posters & books stay hidden for everyone but owners.
 
 Every switch is in the app under Friends → **Owner settings**, which only owners see. Nothing new is
 on until you turn it on, and nothing in 4 or 5 does anything until its keys are set up (below).
@@ -349,7 +351,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: a 137-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: a 143-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.

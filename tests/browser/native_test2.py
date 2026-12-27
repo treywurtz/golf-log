@@ -229,6 +229,28 @@ try:
         expect(btn('Log something')).to_be_visible(timeout=5000)
         pg.wait_for_url('**/mylog', timeout=5000)
 
+        # ---- posters & books: switched off for now, owners can still open it ----
+        check('posters start switched off', fake.posters is False)
+        fake.owners.discard(me()); pg.reload(); pg.get_by_text('Folio', exact=True).last.click(); pg.wait_for_timeout(1500)
+        check('posters off: no Posters & books button for people', btn('Log something').is_visible() and not btn('Posters & books').is_visible())
+        pg.goto(pg.url.split('/mylog')[0] + '/print')
+        expect(pg.get_by_text('Posters & books are coming soon')).to_be_visible(timeout=8000)
+        check('posters off: the page itself says coming soon', not pg.get_by_text('What are you making?').is_visible())
+        fake.owners.add(me()); pg.goto(pg.url.split('/print')[0] + '/mylog'); pg.wait_for_timeout(1500)
+        expect(btn('Posters & books')).to_be_visible(timeout=8000)
+        check('posters off: the owner still sees it', True)
+        btn('Posters & books').click()
+        expect(pg.get_by_text('Hidden from everyone else for now', exact=False)).to_be_visible(timeout=8000)
+        check('owner is told it’s hidden from everyone else', True)
+        btn('Close').click(); pg.wait_for_timeout(500)
+        pg.get_by_text('Friends', exact=True).last.click()
+        sw = pg.get_by_role('switch', name='Posters & books')
+        expect(sw).to_be_visible(timeout=8000)
+        sw.click(); pg.wait_for_timeout(800)
+        check('owner turns Posters & books on', fake.posters is True)
+        pg.get_by_text('Folio', exact=True).last.click()
+        expect(btn('Log something')).to_be_visible(timeout=5000)
+
         # ---- posters & books ----
         from pypdf import PdfReader
         btn('Posters & books').click()
@@ -516,7 +538,8 @@ try:
         fake.votes['someone-else'] = {'life': False, 'sports': ['Disc golf'], 'other': None, 'just_golf': False, 'updated_at': '2026-12-01T00:00:00Z'}
         pg.get_by_text('Friends', exact=True).last.click()
         expect(pg.get_by_text('What people want next')).to_be_visible(timeout=8000)
-        check('owner sees the totals', pg.get_by_text('2 people have answered.').is_visible() and pg.get_by_text('Disc golf: 2').is_visible() and pg.get_by_text('Life events: 1').is_visible() and pg.get_by_text('Darts league', exact=False).is_visible())
+        pg.wait_for_timeout(800); conds = [pg.get_by_text('2 people have answered.').is_visible(), pg.get_by_text('Disc golf: 2').is_visible(), pg.get_by_text('Life events: 1').is_visible(), pg.get_by_text('Darts league', exact=False).is_visible()]
+        check('owner sees the totals', all(conds), str(conds))
         btn('Tell us what you’d log').click()
         expect(pg.get_by_text('Still want these?')).to_be_visible(timeout=8000)
         check('can change the answer any time, with the old one filled in', btn('Disc golf').get_attribute('aria-selected') in ('true', None))

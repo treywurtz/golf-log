@@ -57,6 +57,7 @@ class Fake:
         self.ai_requests = []
         self.print_orders_on = False
         self.life_events = False
+        self.posters = False
         self.votes = {}
         self.seasons = {}       # (user_id, year) -> {year, summary, updated_at}
         self.products = [{'key': 'poster-large', 'name': 'Poster, 24 × 18 in', 'kind': 'poster', 'price_cents': 4500, 'bleed_mm': 4, 'active': True},
@@ -248,8 +249,13 @@ class Fake:
                 self.photos = [p for p in self.photos if p['id'] not in ids]
                 return 204, None
         if path == '/rest/v1/app_settings':
-            row = {'id': 1, 'ads_enabled': self.ads_enabled, 'ai_designs': self.ai_designs, 'print_orders': self.print_orders_on, 'life_events': self.life_events}
+            row = {'id': 1, 'ads_enabled': self.ads_enabled, 'ai_designs': self.ai_designs, 'print_orders': self.print_orders_on, 'life_events': self.life_events, 'posters': self.posters}
             return 200, (row if 'vnd.pgrst.object' in headers.get('accept', '') else [row])
+        if path == '/rest/v1/rpc/set_posters':
+            if uid not in self.owners:
+                return 400, {'message': 'Only the app owner can change this'}
+            self.posters = bool(body['p_on'])
+            return 200, self.posters
         if path == '/rest/v1/rpc/set_life_events':
             if uid not in self.owners:
                 return 400, {'message': 'Only the app owner can change this'}

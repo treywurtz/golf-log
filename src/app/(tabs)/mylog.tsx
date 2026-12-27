@@ -16,7 +16,7 @@ type Filter = 'all' | Kind;
 
 export default function MyLog() {
   const c = useColors();
-  const { mine: all, syncText, refreshMine, showAds, lifeEvents } = useStore();
+  const { mine: all, syncText, refreshMine, showAds, lifeEvents, canPrint } = useStore();
   // Golf only (life events switched off): life events stay saved but aren't shown.
   const mine = useMemo(() => (lifeEvents ? all : all.filter((r) => r.kind === 'golf')), [all, lifeEvents]);
   const { summaries } = useSeasons();
@@ -78,7 +78,7 @@ export default function MyLog() {
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button kind="main" title="Log something" onPress={() => router.push('/new')} style={{ flex: 1 }} />
-              {mine.length ? <Button title="Posters & books" onPress={() => router.push('/print')} style={{ flex: 1 }} /> : null}
+              {mine.length && canPrint ? <Button title="Posters & books" onPress={() => router.push('/print')} style={{ flex: 1 }} /> : null}
             </View>
             {mine.length ? (
               <>

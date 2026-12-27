@@ -28,6 +28,9 @@ type Store = {
   aiDesigns: boolean;       // "describe your own look" switch (starts off)
   printOrders: boolean;     // ordering printed posters (starts off)
   lifeEvents: boolean;      // life events shown (starts off: golf only)
+  posters: boolean;         // Posters & books shown to everyone (starts off)
+  canPrint: boolean;        // this person sees Posters & books (switch on, or an owner)
+  setPosters: (on: boolean) => Promise<void>;
   setLifeEvents: (on: boolean) => Promise<void>;
   setPrintOrders: (on: boolean) => Promise<void>;
   setAiDesigns: (on: boolean) => Promise<void>;
@@ -83,6 +86,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [aiDesigns, setAiOn] = useState(false);
   const [printOrders, setPrintOn] = useState(false);
   const [lifeEvents, setLifeOn] = useState(false);
+  const [posters, setPostersOn] = useState(false);
   // Remember the switch on the phone, so the app looks right when it opens with no signal.
   useEffect(() => { AsyncStorage.getItem('golflog.lifeEvents').then((v) => { if (v === '1') setLifeOn(true); }).catch(() => {}); }, []);
   const [isOwner, setIsOwner] = useState(false);
@@ -350,12 +354,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         supabase.from('app_settings').select('*').eq('id', 1).maybeSingle(),
         supabase.from('app_owners').select('user_id').eq('user_id', uid).maybeSingle(),
       ]);
-      const set = st.error ? null : (st.data as { ads_enabled?: boolean; ai_designs?: boolean; print_orders?: boolean; life_events?: boolean } | null);
+      const set = st.error ? null : (st.data as { ads_enabled?: boolean; ai_designs?: boolean; print_orders?: boolean; life_events?: boolean; posters?: boolean } | null);
       if (set) {
         setLifeOn(!!set.life_events);
         AsyncStorage.setItem('golflog.lifeEvents', set.life_events ? '1' : '0').catch(() => {});
       }
       setPrintOn(!!set?.print_orders);
+      setPostersOn(!!set?.posters);
       setAdsOn(!!set?.ads_enabled);
       setAiOn(!!set?.ai_designs);
       setIsOwner(!ow.error && !!ow.data);
@@ -376,6 +381,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const v = await rpc<boolean>('set_life_events', { p_on: on });
     setLifeOn(!!v);
     AsyncStorage.setItem('golflog.lifeEvents', v ? '1' : '0').catch(() => {});
+  }, []);
+
+  const setPosters = useCallback(async (on: boolean) => {
+    const v = await rpc<boolean>('set_posters', { p_on: on });
+    setPostersOn(!!v);
   }, []);
 
   const setPrintOrders = useCallback(async (on: boolean) => {
@@ -438,7 +448,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready, session, profile, mine, feed, photos, urls, friends, pending, syncText, feedError,
     adsEnabled, isOwner, showAds: adsEnabled && !profile?.supporter, setAdsEnabled, markSupporter,
-    aiDesigns, setAiDesigns, printOrders, setPrintOrders, lifeEvents, setLifeEvents, refreshSettings,
+    aiDesigns, setAiDesigns, printOrders, setPrintOrders, lifeEvents, setLifeEvents, posters, setPosters, canPrint: posters || isOwner, refreshSettings,
     newId: randomUUID, photosOf, requestUrls,
     saveEntry, deleteEntry, refreshMine, refreshFeed, refreshFriends,
     addFriend, respondFriend, removeFriend, rename, setShareDefault, changeAll, deleteAccount, signOut,

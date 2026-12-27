@@ -31,7 +31,7 @@ function defaultTitle(product: Product, first: string, people: string[], origina
 /** Posters and books made from your log, as a PDF. Free for now. */
 export default function Print() {
   const c = useColors();
-  const { mine, profile, photosOf, aiDesigns, printOrders, refreshSettings, session, newId, lifeEvents } = useStore();
+  const { mine, profile, photosOf, aiDesigns, printOrders, refreshSettings, session, newId, lifeEvents, canPrint, posters } = useStore();
   const { summaries } = useSeasons();
   const first = (profile?.name || '').trim().split(/\s+/)[0] || '';
 
@@ -205,12 +205,33 @@ export default function Print() {
     </View>
   );
 
+  // Switched off (Owner settings): only owners can open it, to keep working on it.
+  if (!canPrint) {
+    return (
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Button kind="link" title="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/mylog'))} />
+        </View>
+        <Rule />
+        <View style={{ padding: 20, gap: 6, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+          <T kind="h2">Posters & books are coming soon</T>
+          <T kind="soft">They’re still being worked on. Everything you log will be ready for them.</T>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6 }}>
         <Button kind="link" title="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/mylog'))} />
       </View>
       <Rule />
+      {!posters ? (
+        <View style={{ backgroundColor: c.page, paddingHorizontal: 20, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.rule }}>
+          <T kind="soft" style={{ textAlign: 'center' }}>Hidden from everyone else for now. Turn it on in Friends → Owner settings.</T>
+        </View>
+      ) : null}
       <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: 60, maxWidth: 680, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 4 }}>
           <T kind="title" style={{ fontSize: 30, lineHeight: 36 }}>Posters & books</T>

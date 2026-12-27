@@ -58,6 +58,7 @@ export function SummaryEditor({ year, onStart, onSaved, onCancel, extra }: {
 export function SeasonAskCard({ year, onSaved, onHide }: { year: number; onSaved: () => void; onHide: () => void }) {
   const c = useColors();
   const { notNow, skipYear } = useSeasons();
+  const { posters } = useStore();
   const line = useSeasonLine(year);
   const [done, setDone] = useState<'saved' | 'later' | 'error' | null>(null);
 
@@ -66,7 +67,7 @@ export function SeasonAskCard({ year, onSaved, onHide }: { year: number; onSaved
       <Card style={{ gap: 4 }}>
         <T kind="bold">{done === 'error' ? 'Kept on this phone' : 'Saved'}</T>
         <T kind="soft" style={done === 'error' ? { color: c.red } : undefined}>
-          {done === 'saved' ? `Your ${year} summary is in your Folio, at the top of ${year}. It goes in your book too.`
+          {done === 'saved' ? `Your ${year} summary is in your Folio, at the top of ${year}.${posters ? ' It goes in your book too.' : ''}`
             : done === 'later' ? 'No signal right now. It’s kept on this phone and will save when you’re back online.'
               : 'It couldn’t be saved online yet. It’s kept on this phone, and the app will try again.'}
         </T>
@@ -78,7 +79,7 @@ export function SeasonAskCard({ year, onSaved, onHide }: { year: number; onSaved
       <View style={{ gap: 4 }}>
         <T kind="title" style={{ fontSize: 21, lineHeight: 26 }}>How was your {year} season?</T>
         <T kind="soft">{line}</T>
-        <T kind="soft">Write a few lines about your year of golf. Only you see it. It goes at the start of {year} in your Folio and in your book.</T>
+        <T kind="soft">Write a few lines about your year of golf. Only you see it. It goes at the start of {year} in your Folio{posters ? ' and in your book' : ''}.</T>
       </View>
       <SummaryEditor year={year} onStart={onSaved} onSaved={setDone}
         extra={(
