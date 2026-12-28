@@ -106,6 +106,10 @@ No one-way follow like Instagram. Trey was explicit about this.
   or "My course isn't listed" + the town. New rounds must have a spot on the map. Fix screen `/places` for old rounds.
   The list is built by a monthly GitHub Action because this workspace can't reach the map servers.
   Overpass/Nominatim are no longer called from the app.
+- **Pin on a map (Dec 27):** "My course isn't listed" → "Show me on a map": a satellite map (USGS The National Map
+  Imagery Topo tiles, public domain, no key) with a fixed flag; drag the map, + / − to zoom (must be zoom 12+), "Use this
+  spot". Town/state filled from the nearest town. Picking the town stays as the no-signal backup. Built without a map
+  library (`PinMap.tsx`), so it works on the website and the iPhone app.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 - **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 

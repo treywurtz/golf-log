@@ -13,6 +13,12 @@ os.makedirs(SHOTS, exist_ok=True)
 overpass = {'elements': [
     {'type': 'way', 'center': {'lat': 39.0005, 'lon': -84.4441}, 'tags': {'leisure': 'golf_course', 'name': 'Test Hills Golf Club'}},
     {'type': 'way', 'center': {'lat': 39.0805, 'lon': -84.5241}, 'tags': {'leisure': 'golf_course', 'name': 'Devou Park Golf Course', 'addr:city': 'Covington', 'addr:state': 'KY'}}]}
+import base64, zlib, struct
+def _png(w, h, rgb):
+    raw = b''.join(b'\x00' + bytes(rgb) * w for _ in range(h))
+    def chunk(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+GREEN_PNG = _png(256, 256, (88, 130, 70))
 test_courses = [['Devou Park Golf Course', 'Covington', 'KY', 39.0805, -84.5241], ['Test Hills Golf Club', 'Cold Spring', 'KY', 39.0005, -84.4441],
                 ['Pebble Beach Golf Links', 'Pebble Beach', 'CA', 36.5682, -121.9497], ['Test Hills Golf Club', 'Springfield', 'OH', 39.92, -83.81]]
 nom = {'address': {'town': 'Cold Spring', 'ISO3166-2-lvl4': 'US-KY'}}
@@ -43,6 +49,12 @@ try:
         ctx.route('**/*', fake.handle)
         ctx.route('**/overpass**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(overpass)))
         # a small stand-in for the nationwide course list (the real one is ~13,000 courses)
+        # satellite map pictures: a plain green square stands in for each one
+        tile_hits = []
+        def tile(route):
+            tile_hits.append(route.request.url)
+            route.fulfill(status=200, content_type='image/png', body=GREEN_PNG)
+        ctx.route('**/basemap.nationalmap.gov/**', tile)
         ctx.route('**/data/us-courses.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(test_courses)))
         ctx.route('https://checkout.stripe.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<h1>Stand-in Stripe checkout</h1>'))
         ctx.route('**/nominatim**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(nom)))
@@ -587,6 +599,33 @@ try:
         btn('Save round').click(); pg.wait_for_timeout(1500)
         uj = next((r for r in mine() if r.get('course') == 'Uncle Joe’s Backyard Links'), {})
         check('not-listed course saved with its town’s spot', uj.get('city') == 'Cold Spring' and uj.get('state') == 'KY' and uj.get('lat') is not None, str(uj))
+        # not listed: drop a pin on the satellite map
+        pg.get_by_text('Track', exact=True).last.click(); btn('Golf round').click()
+        expect(pg.get_by_label('Course')).to_be_visible(timeout=8000)
+        pg.get_by_label('Course').fill('Kenton County Golf Courses')
+        pg.get_by_role('button', name='My course isn’t listed').click()
+        btn('Show me on a map').click()
+        mp = pg.get_by_test_id('pin-map')
+        expect(mp).to_be_visible(timeout=8000)
+        pg.wait_for_timeout(800)
+        check('map opens where you usually play, close in', any('/tile/14/' in u for u in tile_hits), str(tile_hits[-2:]))
+        mb = mp.bounding_box()
+        pg.mouse.move(mb['x'] + mb['width'] / 2, mb['y'] + mb['height'] / 2); pg.mouse.down()
+        for k in range(1, 11): pg.mouse.move(mb['x'] + mb['width'] / 2 - 10 * k, mb['y'] + mb['height'] / 2)
+        pg.mouse.up(); pg.wait_for_timeout(400)
+        btn('Zoom out').click(); btn('Zoom out').click(); btn('Zoom out').click(); pg.wait_for_timeout(300)
+        check('too far out: asks to zoom in before using the spot', pg.get_by_text('Zoom in close', exact=False).is_visible() and btn('Use this spot').is_disabled())
+        btn('Zoom in').click(); btn('Zoom in').click(); btn('Zoom in').click(); pg.wait_for_timeout(300)
+        shot('22-pin-map')
+        btn('Use this spot').click(); pg.wait_for_timeout(800)
+        check('pinned, with the nearest town', pg.get_by_text('Pinned on the map', exact=False).is_visible() and pg.get_by_text('KY', exact=False).first.is_visible())
+        pg.get_by_label('Total').fill('88')
+        btn('Save round').click(); pg.wait_for_timeout(1500)
+        kc = next((r for r in mine() if r.get('course') == 'Kenton County Golf Courses'), {})
+        expect_lon = -84.4441 + 100 * 360 / (256 * 2 ** 14)
+        check('pinned course saved at the pin (dragged 100 px east of where it started)',
+              kc.get('lat') is not None and abs(kc['lat'] - 39.0005) < 0.002 and abs(kc['lon'] - expect_lon) < 0.002 and kc.get('state') == 'KY', str(kc))
+
         # older rounds without a spot: fixed once per course
         base = dict(next(r for r in mine() if r['kind'] == 'golf'))
         for i, d in enumerate(['2021-05-01', '2021-06-01']):

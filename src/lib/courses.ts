@@ -185,3 +185,15 @@ export function noSpotGroups(mine: Round[]): NoSpotGroup[] {
   return [...map.values()].sort((a, b) => b.rounds.length - a.rounds.length || a.name.localeCompare(b.name));
 }
 
+
+/** The nearest town to a spot (for a pin dropped on the map), or null if none within 30 miles. */
+export async function nearestTown(p: Point): Promise<Town | null> {
+  const l = await loadLists();
+  let best: Town | null = null, bd = 30;
+  for (const { item: t } of l.towns) {
+    if (Math.abs(t.lat - p.lat) > 0.5 || Math.abs(t.lon - p.lon) > 0.7) continue;
+    const d = miles(p, t);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
