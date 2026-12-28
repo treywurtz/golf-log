@@ -13,6 +13,8 @@ os.makedirs(SHOTS, exist_ok=True)
 overpass = {'elements': [
     {'type': 'way', 'center': {'lat': 39.0005, 'lon': -84.4441}, 'tags': {'leisure': 'golf_course', 'name': 'Test Hills Golf Club'}},
     {'type': 'way', 'center': {'lat': 39.0805, 'lon': -84.5241}, 'tags': {'leisure': 'golf_course', 'name': 'Devou Park Golf Course', 'addr:city': 'Covington', 'addr:state': 'KY'}}]}
+test_courses = [['Devou Park Golf Course', 'Covington', 'KY', 39.0805, -84.5241], ['Test Hills Golf Club', 'Cold Spring', 'KY', 39.0005, -84.4441],
+                ['Pebble Beach Golf Links', 'Pebble Beach', 'CA', 36.5682, -121.9497], ['Test Hills Golf Club', 'Springfield', 'OH', 39.92, -83.81]]
 nom = {'address': {'town': 'Cold Spring', 'ISO3166-2-lvl4': 'US-KY'}}
 
 results, errors = [], []
@@ -40,6 +42,8 @@ try:
                             geolocation={'latitude': 39.0, 'longitude': -84.444}, permissions=['geolocation'])
         ctx.route('**/*', fake.handle)
         ctx.route('**/overpass**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(overpass)))
+        # a small stand-in for the nationwide course list (the real one is ~16,000 courses)
+        ctx.route('**/data/us-courses.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(test_courses)))
         ctx.route('https://checkout.stripe.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<h1>Stand-in Stripe checkout</h1>'))
         ctx.route('**/nominatim**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(nom)))
         pg = ctx.new_page()
@@ -551,6 +555,60 @@ try:
         pg.get_by_text('Track', exact=True).last.click()
         expect(btn('Life event')).to_be_visible(timeout=8000)
         check('owner turns life events back on: they return', fake.life_events is True)
+
+        # ---- every round gets a spot on the map ----
+        btn('Golf round').click()
+        expect(pg.get_by_label('Course')).to_be_visible(timeout=8000)
+        pg.get_by_label('Course').fill('devou')
+        dv = pg.get_by_role('button', name='Devou Park Golf Course, Covington, KY')
+        expect(dv).to_be_visible(timeout=8000)
+        check('search finds a course from the nationwide list by part of its name', True)
+        dv.click(); pg.wait_for_timeout(300)
+        check('picking it shows where it is', pg.get_by_text('Covington, KY', exact=True).is_visible())
+        pg.get_by_label('Total').fill('90')
+        btn('Save round').click(); pg.wait_for_timeout(1500)
+        dvr = next((r for r in mine() if r.get('course') == 'Devou Park Golf Course'), {})
+        check('round from the list saved with its map spot', dvr.get('lat') == 39.0805 and dvr.get('city') == 'Covington' and dvr.get('state') == 'KY', str(dvr))
+        pg.get_by_text('Track', exact=True).last.click(); btn('Golf round').click()
+        expect(pg.get_by_label('Course')).to_be_visible(timeout=8000)
+        pg.get_by_label('Course').fill('Uncle Joe’s Backyard Links')
+        nl = pg.get_by_role('button', name='My course isn’t listed')
+        expect(nl).to_be_visible(timeout=8000)
+        pg.get_by_label('Total').fill('70')
+        btn('Save round').click(); pg.wait_for_timeout(500)
+        check('a typed course with no spot can’t be saved', pg.get_by_text('Pick the course from the list', exact=False).is_visible())
+        nl.click()
+        pg.get_by_label('Which town is it in?').fill('Cold Spr')
+        cs = pg.get_by_role('button', name='Cold Spring, KY')
+        expect(cs).to_be_visible(timeout=8000)
+        cs.click(); pg.wait_for_timeout(300)
+        check('not listed: placed at the town', pg.get_by_text('On the map at', exact=False).is_visible())
+        shot('20-not-listed')
+        btn('Save round').click(); pg.wait_for_timeout(1500)
+        uj = next((r for r in mine() if r.get('course') == 'Uncle Joe’s Backyard Links'), {})
+        check('not-listed course saved with its town’s spot', uj.get('city') == 'Cold Spring' and uj.get('state') == 'KY' and uj.get('lat') is not None, str(uj))
+        # older rounds without a spot: fixed once per course
+        base = dict(next(r for r in mine() if r['kind'] == 'golf'))
+        for i, d in enumerate(['2021-05-01', '2021-06-01']):
+            fake.rounds.append({**base, 'id': f'nospot-{i}', 'date': d, 'course': 'Test Hills', 'city': None, 'state': None, 'lat': None, 'lon': None, 'ace': False})
+        pg.reload(); pg.get_by_text('Folio', exact=True).last.click()
+        fixb = pg.get_by_text('2 rounds have no spot on the map')
+        expect(fixb).to_be_visible(timeout=10000)
+        check('Folio says which rounds have no spot', True)
+        fixb.click()
+        expect(pg.get_by_text('Put rounds on the map')).to_be_visible(timeout=8000)
+        btn('Find it').click()
+        th = pg.get_by_role('button', name='Test Hills Golf Club, Cold Spring, KY')
+        expect(th).to_be_visible(timeout=8000)
+        check('the right course is offered first (nearest to where you play)', pg.get_by_role('button', name='Test Hills Golf Club, Springfield, OH').count() == 1)
+        th.click(); pg.wait_for_timeout(300)
+        check('they can keep their own name for it', btn('Test Hills').is_visible() and btn('Test Hills Golf Club').is_visible())
+        shot('21-fix')
+        btn('Save for 2 rounds').click(); pg.wait_for_timeout(1500)
+        fixed = [r for r in mine() if r['id'].startswith('nospot-')]
+        check('both rounds fixed at once, name kept', all(r.get('lat') == 39.0005 and r.get('course') == 'Test Hills' and r.get('state') == 'KY' for r in fixed), str(fixed))
+        check('all set afterwards', pg.get_by_text('Every round has a spot on the map.').is_visible())
+        btn('Close').click(); pg.wait_for_timeout(600)
 
         # ---- delete account removes files ----
         pg.get_by_text('Friends', exact=True).last.click()

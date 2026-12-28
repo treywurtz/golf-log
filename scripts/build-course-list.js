@@ -5,6 +5,7 @@
 // Run by the "Course list" GitHub Action (it has internet access), or by hand:
 //   npm install --no-save all-the-cities@3 && node scripts/build-course-list.js
 // "towns" as the first argument rebuilds only the towns (no internet needed).
+// A list of states (e.g. "NE,KS") refreshes only those, keeping the rest of the last list.
 // Course data © OpenStreetMap contributors (ODbL). Towns: GeoNames (CC BY 4.0).
 const fs = require('fs');
 const path = require('path');
@@ -71,9 +72,10 @@ async function main() {
   // the last list, so a state the map servers won't answer for keeps its old courses
   let old = [];
   try { old = JSON.parse(fs.readFileSync(path.join(OUT, 'us-courses.json'), 'utf8')); } catch { /* first run */ }
-  const all = [];
+  const only = /^[A-Z]{2}(,[A-Z]{2})*$/.test(process.argv[2] || '') ? process.argv[2].split(',') : null;
+  const all = only ? old.filter((c) => !only.includes(c[2])) : [];
   const missed = [];
-  for (const st of STATES) {
+  for (const st of only || STATES) {
     let els;
     try { els = await stateCourses(st); } catch (e) {
       const prev = old.filter((c) => c[2] === st);

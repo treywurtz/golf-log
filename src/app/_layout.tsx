@@ -37,6 +37,7 @@ function Shell() {
         <Stack.Screen name="print" options={{ presentation: 'modal' }} />
         <Stack.Screen name="more" options={{ presentation: 'modal' }} />
         <Stack.Screen name="season" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="places" options={{ presentation: 'modal' }} />
         <Stack.Screen name="photo" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
     </>

@@ -102,6 +102,10 @@ No one-way follow like Instagram. Trey was explicit about this.
 - **Posters & books switched off (Dec 27, script 9):** Trey wants the map building and the automatic layout
   (no AI) to look right first. Off = hidden from everyone but owners (owners see a "hidden" note on the screen);
   Friends → Owner settings → Posters & books turns it on. Nothing was removed.
+- **Course list (Dec 27):** the golf form picks from every US course in OpenStreetMap (built in, works offline),
+  or "My course isn't listed" + the town. New rounds must have a spot on the map. Fix screen `/places` for old rounds.
+  The list is built by a monthly GitHub Action because this workspace can't reach the map servers.
+  Overpass/Nominatim are no longer called from the app.
 - **Themed:** "Who's in it" makes e.g. *Rounds with Grandpa* or *Times with Ana*.
 - **Map on the poster:** "Where you've played". It zooms to your area, or shows the whole US if your courses are spread out. Only courses picked from the GPS list have a spot.
 

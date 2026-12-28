@@ -26,6 +26,8 @@ export default function MyLog() {
   const [refreshing, setRefreshing] = useState(false);
 
   const year = String(new Date().getFullYear());
+  // rounds from before every course had a spot on the map
+  const noSpot = all.filter((r) => r.kind === 'golf' && (r.lat == null || r.lon == null)).length;
   const golf = mine.filter((r) => r.kind === 'golf');
   const life = mine.filter((r) => r.kind === 'life');
   const scores = golf.map((r) => r.total).filter((x): x is number => !!x);
@@ -80,6 +82,16 @@ export default function MyLog() {
               <Button kind="main" title="Log something" onPress={() => router.push('/new')} style={{ flex: 1 }} />
               {mine.length && canPrint ? <Button title="Posters & books" onPress={() => router.push('/print')} style={{ flex: 1 }} /> : null}
             </View>
+            {noSpot ? (
+              <Pressable onPress={() => router.push('/places')} accessibilityRole="button"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: c.rule, backgroundColor: c.page }}>
+                <View style={{ flex: 1 }}>
+                  <T kind="bold">{noSpot} round{noSpot === 1 ? ' has' : 's have'} no spot on the map</T>
+                  <T kind="soft">Find {noSpot === 1 ? 'its course' : 'their courses'} once and {noSpot === 1 ? 'it’s' : 'they’re'} fixed.</T>
+                </View>
+                <T kind="bold" style={{ color: c.green }}>Fix</T>
+              </Pressable>
+            ) : null}
             {mine.length ? (
               <>
                 {lifeEvents ? (

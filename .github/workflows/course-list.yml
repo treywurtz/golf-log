@@ -3,6 +3,11 @@
 name: Course list
 on:
   workflow_dispatch:
+    inputs:
+      states:
+        description: 'Only these states, e.g. NE,KS (leave empty for all)'
+        required: false
+        default: ''
   schedule:
     - cron: '17 9 3 * *'
 permissions:
@@ -17,7 +22,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-save --no-package-lock --ignore-scripts all-the-cities@3
-      - run: node scripts/build-course-list.js
+      - run: node scripts/build-course-list.js "${{ github.event.inputs.states }}"
       - name: Save the new list
         run: |
           git config user.name "course-list bot"

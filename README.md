@@ -351,7 +351,7 @@ npx expo lint        # lint
 `tests/` holds what was run to check the app. They were run in a Linux sandbox, so some paths
 inside them point at `/home/claude/...`; change those to run them elsewhere.
 
-- `tests/browser/native_test2.py`: a 143-step walkthrough of the website build in a real browser
+- `tests/browser/native_test2.py`: a 154-step walkthrough of the website build in a real browser
   (Playwright), against `fake_supabase2.py`, a stand-in for Supabase, Stripe and the AI. Covers sign-up,
   rounds, life events, photos, offline saving, friends' privacy, sharing, ads and AI switches,
   posters and books (sizes, photos, themes, private entries), AI looks, ordering a poster, account deletion.
@@ -361,3 +361,16 @@ inside them point at `/home/claude/...`; change those to run them elsewhere.
 - `tests/sql/`: the database privacy rules, run on a local Postgres with `0-mock-supabase.sql` standing in
   for Supabase's sign-in and storage.
 - `tests/pdf/`: makes every product in every look from sample data, to look at.
+
+
+## The course list (every round gets a spot on the map)
+
+The golf form searches every named US golf course in OpenStreetMap (`public/data/us-courses.json`, about 16,000),
+built into the website so search and "Find courses near me" work with no signal. If a course isn't listed,
+"My course isn't listed" keeps the name and places the round at the town it's in (`public/data/us-towns.json`,
+GeoNames). New rounds can't be saved without a spot. Rounds logged before this show a "no spot on the map" note
+in the Folio; the Fix screen (`/places`) matches each course once for all its rounds.
+
+The list is rebuilt by the **Course list** GitHub Action (`.github/workflows/course-list.yml`) on the 3rd of every
+month, or any time from GitHub → Actions → Course list → Run workflow. It saves the new list here, and Render
+publishes it with the next deploy. Script: `scripts/build-course-list.js`.
