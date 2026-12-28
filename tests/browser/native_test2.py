@@ -42,7 +42,7 @@ try:
                             geolocation={'latitude': 39.0, 'longitude': -84.444}, permissions=['geolocation'])
         ctx.route('**/*', fake.handle)
         ctx.route('**/overpass**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(overpass)))
-        # a small stand-in for the nationwide course list (the real one is ~16,000 courses)
+        # a small stand-in for the nationwide course list (the real one is ~13,000 courses)
         ctx.route('**/data/us-courses.json', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(test_courses)))
         ctx.route('https://checkout.stripe.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<h1>Stand-in Stripe checkout</h1>'))
         ctx.route('**/nominatim**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(nom)))

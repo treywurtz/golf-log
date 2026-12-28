@@ -365,7 +365,7 @@ inside them point at `/home/claude/...`; change those to run them elsewhere.
 
 ## The course list (every round gets a spot on the map)
 
-The golf form searches every named US golf course in OpenStreetMap (`public/data/us-courses.json`, about 16,000),
+The golf form searches every named US golf course in OpenStreetMap (`public/data/us-courses.json`, about 13,000),
 built into the website so search and "Find courses near me" work with no signal. If a course isn't listed,
 "My course isn't listed" keeps the name and places the round at the town it's in (`public/data/us-towns.json`,
 GeoNames). New rounds can't be saved without a spot. Rounds logged before this show a "no spot on the map" note
