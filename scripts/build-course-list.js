@@ -53,7 +53,7 @@ const NOT_GOLF = /disc golf|frisbee|foot ?golf|mini(ature)? golf|putt[- ]putt|dr
 async function stateCourses(st) {
   const q = `[out:json][timeout:180];area["ISO3166-2"="US-${st}"]->.a;(nwr["leisure"="golf_course"](area.a););out center tags;`;
   let last;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
     const host = HOSTS[attempt % HOSTS.length];
     try {
       const res = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q),
@@ -61,16 +61,27 @@ async function stateCourses(st) {
       if (!res.ok) throw new Error(`${host} ${res.status}`);
       const j = await res.json();
       return j.elements || [];
-    } catch (e) { last = e; await sleep(5000 * (attempt + 1)); }
+    } catch (e) { last = e; console.log(`  ${st}: ${e.message}, trying again`); await sleep(Math.min(60000, 5000 * (attempt + 1))); }
   }
   throw last;
 }
 
 async function main() {
   if (process.argv[2] === 'towns') return;
+  // the last list, so a state the map servers won't answer for keeps its old courses
+  let old = [];
+  try { old = JSON.parse(fs.readFileSync(path.join(OUT, 'us-courses.json'), 'utf8')); } catch { /* first run */ }
   const all = [];
+  const missed = [];
   for (const st of STATES) {
-    const els = await stateCourses(st);
+    let els;
+    try { els = await stateCourses(st); } catch (e) {
+      const prev = old.filter((c) => c[2] === st);
+      console.log(`${st}: no answer (${e.message}); keeping ${prev.length} from the last list`);
+      missed.push(st);
+      all.push(...prev);
+      continue;
+    }
     const kept = [];
     for (const e of els) {
       const t = e.tags || {};
@@ -86,6 +97,7 @@ async function main() {
     all.push(...kept);
     await sleep(2500); // be polite to the free map servers
   }
+  if (missed.length > 5) throw new Error(`No answer for ${missed.join(', ')}; keeping the old list.`);
   if (all.length < 8000) throw new Error(`Only ${all.length} courses came back; keeping the old list.`);
   all.sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]));
   fs.writeFileSync(path.join(OUT, 'us-courses.json'), JSON.stringify(all));
